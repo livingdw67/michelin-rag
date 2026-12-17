@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     min_page_chars: int = 200  # pages with less extractable text are transcribed from the image
 
     # Retrieval
-    retriever_k: int = 10  # chunks passed to the LLM
+    retriever_k: int = 10  # chunks passed to the LLM, plus any single search's best hit that fusion left out
     candidate_k: int = 30  # candidates per retriever before fusion
     rrf_k: int = 60  # reciprocal rank fusion constant
     query_expansion: bool = True  # add LLM-written search queries in annual-report terminology
@@ -81,16 +81,29 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-# Company name -> document metadata. Aliases drive deterministic company filtering.
+# Company name -> document metadata. Aliases drive deterministic company filtering. `actuals_through` is the last
+# fiscal year the report has results for: Bridgestone's 2025 report covers 2024, and its 2025 figures are a plan.
 COMPANIES = {
     "Michelin": {"file": "Michelin_2025.pdf", "doc": "Michelin 2025 Universal Registration Document",
-                 "aliases": ["michelin"],
+                 "aliases": ["michelin"], "actuals_through": 2025,
                  # Section 5.3: statutory accounts of the parent company (CGEM), not the consolidated group
                  "parent_company_pages": [(448, 473)]},
     "Goodyear": {"file": "Goodyear_2025.pdf", "doc": "Goodyear 2025 Form 10-K",
-                 "aliases": ["goodyear", "good year"]},
+                 "aliases": ["goodyear", "good year"], "actuals_through": 2025},
     "Continental": {"file": "Continental_2025.pdf", "doc": "Continental 2025 Annual Report",
-                    "aliases": ["continental", "conti"]},
+                    "aliases": ["continental", "conti"], "actuals_through": 2025},
     "Bridgestone": {"file": "Bridgestone_2025.pdf", "doc": "Bridgestone 2025 Integrated Report",
-                    "aliases": ["bridgestone"]},
+                    "aliases": ["bridgestone"], "actuals_through": 2024},
 }
+
+
+def fiscal_years_note(companies=COMPANIES):
+    """One line for the prompts: the last year of results in each report, and whose later figures are only plans."""
+    latest = max(c["actuals_through"] for c in companies.values())
+    note = "Latest fiscal year with actual results: " + ", ".join(
+        f"{name} {c['actuals_through']}" for name, c in companies.items()) + "."
+    for name, c in companies.items():
+        if c["actuals_through"] < latest:
+            note += (f" {name}'s results stop at {c['actuals_through']}: the financial figures its report gives for "
+                     f"{c['actuals_through'] + 1} and later are plans, targets or forecasts, not results.")
+    return note

@@ -27,7 +27,7 @@ from langchain_community.callbacks import get_openai_callback
 from openai import LengthFinishReasonError
 
 from eval.factorial.grading import (ANSWERABLE, INJECTION_PROMPT, NOT_FOUND_PROMPT, auto_check,
-                                    passes_by_status)
+                                    passes_by_status, reference)
 from config.settings import settings
 from eval.run_eval import JUDGE_PROMPT, judge
 from src.agent.graph import run_agent
@@ -88,7 +88,7 @@ def attempt(item, run, grader):
 
         decided = passes_by_status(item, status)
         if item["type"] in ANSWERABLE:
-            grade = grader.invoke(JUDGE_PROMPT.format(question=item["question"], expected=item["expected"], answer=answer))
+            grade = grader.invoke(JUDGE_PROMPT.format(question=item["question"], expected=reference(item), answer=answer))
             row["correct"] = status == "answered" and grade.correct
             row["judge_reason"] = grade.reason
         elif decided is not None:

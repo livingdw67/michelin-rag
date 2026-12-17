@@ -19,10 +19,10 @@ PAGE_CACHE = settings.data_dir / "cache"
 
 
 def load_company_cached(company):
-    """Parsing ~1,250 pages for tables is slow, so parsed pages are cached until the PDF changes."""
-    pdf = settings.data_dir / COMPANIES[company]["file"]
+    """Parsing ~1,250 pages for tables is slow, so parsed pages are cached until the PDF or a transcription changes."""
+    sources = [settings.data_dir / COMPANIES[company]["file"], *(settings.ocr_dir / company.lower()).glob("p*.md")]
     cache = PAGE_CACHE / f"{company.lower()}.jsonl"
-    if cache.exists() and cache.stat().st_mtime > pdf.stat().st_mtime:
+    if cache.exists() and cache.stat().st_mtime > max(s.stat().st_mtime for s in sources):
         with open(cache, encoding="utf-8") as f:
             return [Document(page_content=r.pop("text"), metadata=r) for r in map(json.loads, f)]
     docs = load_company(company)

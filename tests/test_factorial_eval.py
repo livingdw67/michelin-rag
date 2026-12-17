@@ -9,7 +9,8 @@ import pytest
 
 from eval.factorial import build_questions
 from eval.factorial.design import WORDINGS, add_typos, assign_wordings, balance_table
-from eval.factorial.grading import auto_check, number_matches, passes_by_status
+from eval.factorial.grading import auto_check, number_matches, passes_by_status, reference, rounding_range
+from eval.factorial.key_audit import ALTERNATES
 from eval.factorial.questions import ITEMS
 from eval.factorial.stats import (chi2_sf, firth_logit, fleiss_kappa, item_rates, logistic_model, wilson,
                                   wording_permutation)
@@ -43,6 +44,31 @@ def test_calc_truths_are_computed_from_page_figures():
     assert BY_ID["MI-C16"]["truth"] == 1642  # €974M dividends + €668M buybacks
     assert BY_ID["MI-C09"]["truth"] == -767  # net debt €3,112M -> €2,345M, as the URD states
     assert round(BY_ID["CO-C06"]["truth"], 1) == 60.4  # free cash flow €603M -> €967M
+
+
+# --- the key audit --------------------------------------------------------------------------------
+
+def test_audited_items_accept_the_other_printed_figure_but_not_a_narrower_one():
+    capex = BY_ID["CO-N16"]
+    assert auto_check(capex, "answered", "Capital expenditure was €1,316 million.")
+    assert auto_check(capex, "answered", "€1,752 million for continuing and discontinued operations")
+    assert not auto_check(capex, "answered", "€1,072 million")  # the cash-flow line leaves out leases
+    assert auto_check(BY_ID["X-MC8"], "answered", "Michelin €3,819 million, Continental €2,193 million")
+    assert auto_check(BY_ID["CO-C11"], "answered", "It fell 25.3%.") and auto_check(BY_ID["CO-C11"], "answered", "Up 23.7%")
+
+
+def test_judge_sees_alternates_and_rounding_and_nothing_else_changes():
+    assert reference(BY_ID["GY-N01"]) == BY_ID["GY-N01"]["expected"]
+    assert "€1,752 million" in reference(BY_ID["CO-N16"])
+    low, high = rounding_range(BY_ID["CO-C10"])
+    assert low < 40.1 < high and not low < 38.8 < high  # the printed change, not the one with dividends reinvested
+    assert "39.95 to 40.35" in reference(BY_ID["CO-C10"])
+    assert {i["id"] for i in ITEMS if "accept" in i} == set(ALTERNATES)
+
+
+def test_questions_that_name_a_basis_have_no_alternates():
+    named = [i["id"] for i in ITEMS if "accept" in i and ("continuing operations" in i["question"] or "before M&A" in i["question"])]
+    assert named == []
 
 
 # --- design -------------------------------------------------------------------------------------

@@ -67,7 +67,7 @@ Question
 Verified RAG pipeline
   ├─ Company detection ── deterministic name matching (a Goodyear question never sees Michelin's report)
   ├─ Query expansion ──── small model adds annual-report terminology ("employees" → "global workforce")
-  ├─ Hybrid retrieval ─── BM25 keyword + vector search, merged with reciprocal rank fusion
+  ├─ Hybrid retrieval ─── BM25 keyword + vector search, merged with reciprocal rank fusion; each search's best hit is kept
   ├─ Grounded answer ──── structured output: status, answer, citations (chunk id + verbatim quote)
   └─ Citation verifier ── quotes must appear in the retrieved text with numbers matching exactly;
                           no verified citation → no answer shown
@@ -85,7 +85,8 @@ Verified RAG pipeline
 |---|---|
 | Hallucinated facts | Answers must cite retrieved text; the verifier rejects quotes not found in the source |
 | Altered or invented figures | Quotes with changed numbers are rejected; synthesized answers are checked so every number traces to a source or the calculator |
-| Bad arithmetic | All calculations run in a sandboxed calculator (arithmetic only, no code execution) |
+| Bad arithmetic | The model writes the expression and a sandboxed calculator (arithmetic only, no code execution) computes it, using only figures found in the excerpts |
+| Forecasts shown as results | Each report's last year of actual results is set in `config/settings.py` and given to the planner and answerer; Bridgestone's 2025 figures are a plan |
 | Unanswerable or off-topic questions | `not_found` / `out_of_scope` responses; a classifier screens off-topic requests before retrieval |
 | Prompt injection | Three layers: input patterns, an LLM classifier, and an output check for prompt leakage. Retrieved and web text are treated as data; web text is sanitized |
 | Wrong entity or period | Deterministic company filtering, parent-company page scoping, prompt rules for year and entity |
@@ -124,7 +125,7 @@ streamlit run src/ui/app.py
 ```
 
 ```bash
-pytest                               # 76 unit tests: retrieval, guardrails, calculator, API, factorial eval (no API key needed)
+pytest                               # 108 unit tests: retrieval, guardrails, calculator, API, factorial eval (no API key needed)
 python -m eval.run_eval --runs 3     # golden-set evaluation (uses the API; about 200k tokens per run)
 python -m eval.factorial.run         # 400-question factorial evaluation, resumable (about 2M tokens per run)
 python -m eval.factorial.stats       # its report: eval/factorial/results/results_openai.md
