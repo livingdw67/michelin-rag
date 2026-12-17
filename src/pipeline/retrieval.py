@@ -28,6 +28,38 @@ Keep every company name and year from the question.
 Question: {question}"""
 
 
+# Some reports write these out and others don't, so keyword search needs both forms
+ABBREVIATIONS = {"capex": "capital expenditure", "opex": "operating expenses", "r&d": "research and development",
+                 "sg&a": "selling, administrative and general expenses", "d&a": "depreciation and amortization",
+                 "fcf": "free cash flow", "ocf": "operating cash flow", "eps": "earnings per share",
+                 "cfo": "chief financial officer", "ceo": "chief executive officer", "cto": "chief technical officer"}
+_BOTH_WAYS = {**ABBREVIATIONS, **{long: short.upper() for short, long in ABBREVIATIONS.items()}}
+_EITHER_FORM = re.compile(r"(?<![\w&])(" + "|".join(sorted(map(re.escape, _BOTH_WAYS), key=len, reverse=True)) + r")(?![\w&])",
+                          re.IGNORECASE)
+
+# How a report names the role when it has no one with the Anglo-American title: German and French boards list
+# members by responsibility ("Group Finance and Controlling")
+ROLE_QUERIES = {"cfo": "member of the Executive Board responsible for finance",
+                "ceo": "chairman of the Executive Board, managing chairman",
+                "cto": "member of the executive committee responsible for research and development"}
+
+
+def both_forms(query):
+    """Add the other form of each abbreviation: "capex" -> "capex (capital expenditure)", "chief financial officer"
+    -> "chief financial officer (CFO)"."""
+    found = {m.group(0).lower() for m in _EITHER_FORM.finditer(query)}
+    return _EITHER_FORM.sub(lambda m: m.group(0) if _BOTH_WAYS[m.group(0).lower()].lower() in found
+                            else f"{m.group(0)} ({_BOTH_WAYS[m.group(0).lower()]})", query)
+
+
+def role_queries(question):
+    """One more search per executive title in the question, by company and responsibility."""
+    q = question.lower()
+    companies = " ".join(detect_companies(question)) if names_a_company(question) else ""
+    return [f"{companies} {text}".strip() for short, text in ROLE_QUERIES.items()
+            if re.search(rf"\b({short}|{ABBREVIATIONS[short]})s?\b", q)]
+
+
 class SearchQueries(BaseModel):
     queries: list[str]
 
@@ -116,7 +148,7 @@ class HybridRetriever:
         companies = detect_companies(question)
         # Parent-company statutory accounts are searched only when the question asks for them
         scopes = ["group", "parent_company"] if PARENT_COMPANY.search(question) else ["group"]
-        queries = [question] + self.expand(question)
+        queries = [both_forms(q) for q in [question] + self.expand(question)] + role_queries(question)
         named = companies if 1 < len(companies) < len(COMPANIES) else []
         if named:
             # Comparisons: search each named company separately, with the other names removed so they

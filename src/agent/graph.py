@@ -5,6 +5,7 @@ questions are split into single-company, single-fact sub-questions, each answere
 citation-verified independently, then combined. Arithmetic goes through a calculator tool,
 and a final check confirms every number in the combined answer is grounded.
 """
+import re
 from dataclasses import dataclass, field
 from typing import Literal, Optional, TypedDict
 
@@ -14,7 +15,7 @@ from langchain_core.tools import tool
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from config.settings import fiscal_years_note, settings
+from config.settings import COMPANIES, fiscal_years_note, settings
 from src.llm import chat_model
 from src.pipeline.answer import SYSTEM_PROMPT, answer_question
 from src.pipeline.calculator import calculate, ungrounded_numbers
@@ -38,11 +39,12 @@ PLAN_PROMPT = f"""You plan how to answer questions about four tire companies' 20
 Choose route "single" if the question asks about one company (any number of closely related facts that \
 one search can find), or is general/off-topic. Choose "multi" if it compares companies or asks for several \
 distinct metrics. For "multi", write sub-questions that each name exactly ONE company and ONE metric, are fully \
-self-contained, and name a year. Do not answer the question.
+self-contained, and name a year if they ask for a figure. Do not answer the question.
 
 Years: {fiscal_years_note()} Each company is compared on its own latest year with actual results, so write that year \
-into its sub-questions when the question names no year, says "latest", or names a year that company's report has no \
-results for. Ask for a plan, target or forecast only if the question does.
+into its sub-questions about figures when the question names no year, says "latest", or names a year that company's \
+report has no results for. Sub-questions about people, places, history or policies get no year unless the question \
+gives one, and never mention a report. Ask for a plan, target or forecast only if the question does.
 
 Question: {{question}}"""
 
@@ -57,7 +59,10 @@ Rules:
 one difference). Round percentages to one decimal and ratios to two decimals.
 6. Show the fiscal year next to each company's figures, and say so when the years differ. Never show a planned or \
 forecast figure as a result.
-7. Be concise: no closing offers or suggestions. Do not include citations or chunk ids; sources are attached \
+7. A "Same organization" line below the sub-answers names an organization they all mention. Its national firms and \
+subsidiaries are one organization: if the question is whether the companies use the same one, the answer is yes. Give \
+the legal entities as detail after that.
+8. Be concise: no closing offers or suggestions. Do not include citations or chunk ids; sources are attached \
 separately."""
 
 
@@ -147,6 +152,21 @@ def answer_subs(state: AgentState):
     return {"sub_results": results}
 
 
+# A capitalized name followed by a legal form: "PricewaterhouseCoopers GmbH", "HSBC Bank plc"
+ORGANIZATION = re.compile(r"((?:[A-ZÀ-Þ][\w&.'’-]*,? ){1,5}?)(?:LLP|LLC|Inc|Corp|Ltd|PLC|plc|GmbH|AG|SE|SAS|SA|S\.A|NV|N\.V|KK)\b")
+
+
+def same_organizations(answers):
+    """Organizations named in every answer, whatever the legal form or country. Comparing names is left to code: asked
+    whether PricewaterhouseCoopers LLP and PricewaterhouseCoopers GmbH are the same auditor, the model mostly said no."""
+    if len(answers) < 2:
+        return []
+    own_names = {alias for meta in COMPANIES.values() for alias in meta["aliases"]}
+    names = {m.group(1).strip(" ,") for a in answers for m in ORGANIZATION.finditer(a)}
+    return sorted(n for n in names if not any(alias in n.lower() for alias in own_names)
+                  and all(re.search(rf"\b{re.escape(n)}\b", a) for a in answers))
+
+
 def synthesize(state: AgentState):
     results = state["sub_results"]
     answered = [r for r in results if r.status == "answered"]
@@ -157,6 +177,9 @@ def synthesize(state: AgentState):
                 "sources": [], "calculations": [], "ungrounded": []}
 
     brief = "\n\n".join(f"Sub-question: {r.question}\nStatus: {r.status}\nAnswer: {r.answer}" for r in results)
+    shared = same_organizations([r.answer for r in results])
+    if shared:
+        brief += f"\n\nSame organization in every sub-answer: {', '.join(shared)}"
     messages = [SystemMessage(SYNTHESIZE_PROMPT),
                 HumanMessage(f"User question: {state['standalone']}\n\nVerified sub-answers:\n\n{brief}")]
     # Tool calling with reasoning requires the Responses API for this model family

@@ -125,7 +125,7 @@ streamlit run src/ui/app.py
 ```
 
 ```bash
-pytest                               # 108 unit tests: retrieval, guardrails, calculator, API, factorial eval (no API key needed)
+pytest                               # 120 unit tests: retrieval, guardrails, calculator, API, factorial eval (no API key needed)
 python -m eval.run_eval --runs 3     # golden-set evaluation (uses the API; about 200k tokens per run)
 python -m eval.factorial.run         # 400-question factorial evaluation, resumable (about 2M tokens per run)
 python -m eval.factorial.stats       # its report: eval/factorial/results/results_openai.md
