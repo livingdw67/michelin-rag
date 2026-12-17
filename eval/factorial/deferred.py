@@ -2,7 +2,8 @@
 
 Answering and grading are separate passes, so a local model can answer without the GPU swapping models for a
 judge, a run can be priced before anything is graded, and both systems can be graded by one judge chosen
-after the fact. Every OpenAI call is metered and priced, and --max-dollars stops starting new work at a cap.
+after the fact. Every OpenAI call is metered and priced, and --max-dollars caps each pass, counting the work in
+progress.
 
     python -m eval.factorial.deferred answer [--runs 1] [--only IDS] [--workers 4] [--max-dollars 3]
         -> results/pending_<profile>.jsonl (resumable; each row keeps the prompt the judge would have seen)
@@ -69,6 +70,32 @@ class Deferred:
         return Grade(correct=False, reason=PENDING)
 
 
+class Budget:
+    """Keeps parallel paid work under a cap. A job starts only if it and everything in progress would still fit at the
+    highest price seen so far, so only a job dearer than any before it can go over."""
+
+    def __init__(self, cap, spent=0.0, highest=0.0):
+        self.cap, self.spent, self.highest, self.running = cap, spent, highest, 0
+        self.changed = threading.Condition()
+
+    def start(self):
+        """True when the job may start, after waiting for others if need be; False once no more work fits."""
+        with self.changed:
+            while self.spent + (self.running + 1) * self.highest > self.cap or self.spent >= self.cap:
+                if not self.running:
+                    return False
+                self.changed.wait()
+            self.running += 1
+            return True
+
+    def finish(self, usd):
+        with self.changed:
+            self.spent += usd
+            self.highest = max(self.highest, usd)
+            self.running -= 1
+            self.changed.notify_all()
+
+
 def answer(runs, only, workers, max_dollars, subset=None, out=None):
     items = R.load_questions()
     if only:
@@ -79,40 +106,42 @@ def answer(runs, only, workers, max_dollars, subset=None, out=None):
         items = [i for i in items if i["id"] in wanted]
     path = R.RESULTS / (out or f"pending_{R.SYSTEM['profile']}.jsonl")
     R.RESULTS.mkdir(exist_ok=True)
-    done, spent = set(), [0.0]
+    done, budget = set(), Budget(max_dollars, highest=0.02)  # a comparison costs about $0.016
     if path.exists():
         rows = read_rows(path)
         done = {(r["id"], r["run"]) for r in rows if r["status"] != "error" or ran_away(r)}
-        spent[0] = sum(r.get("usd", 0) for r in rows)
+        budget.spent = sum(r.get("usd", 0) for r in rows)
     todo = [(item, run) for run in range(1, runs + 1) for item in items if (item["id"], run) not in done]
     print(f"system: {R.SYSTEM}\n{len(todo)} attempts to go, {len(done)} already in {path.name}, "
-          f"${spent[0]:.3f} spent so far (cap ${max_dollars:.2f})", flush=True)
+          f"${budget.spent:.3f} spent so far (cap ${max_dollars:.2f})", flush=True)
     R.get_retriever()
     lock, finished = threading.Lock(), [0]
 
     def work(job):
-        if spent[0] >= max_dollars:
+        if not budget.start():
             return None
         stub = Deferred()
         with get_usage_metadata_callback() as cb:
-            row = R.attempt(*job, stub)
+            try:
+                row = R.attempt(*job, stub)
+            finally:
+                budget.finish(dollars(cb.usage_metadata))
         row["usd"] = dollars(cb.usage_metadata)
         if stub.prompt is not None:
             row.update(correct=None, judge_reason=PENDING, judge_prompt=stub.prompt)
         with lock:
-            spent[0] += row["usd"]
             with open(path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             finished[0] += 1
             print(f"  {finished[0]}/{len(todo)} {row['id']} {row['status']} {row.get('seconds', 0):.0f}s "
-                  f"${spent[0]:.3f}", flush=True)
+                  f"${budget.spent:.3f}", flush=True)
         return row
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         rows = [r for r in pool.map(work, todo) if r is not None]
     skipped = len(todo) - len(rows)
     print(f"done: {len(rows)} attempts, {sum(r['status'] == 'error' for r in rows)} errors (rerun to retry), "
-          f"${spent[0]:.3f} spent" + (f"; cap reached, {skipped} not started" if skipped else ""))
+          f"${budget.spent:.3f} spent" + (f"; cap reached, {skipped} not started" if skipped else ""))
 
 
 def grade(file, max_dollars, out=None):
@@ -136,29 +165,31 @@ def grade(file, max_dollars, out=None):
     rows = [r for key, r in ok.items() if key not in graded]
     print(f"{len(rows)} rows to grade from {src.name} into {out.name} ({len(graded)} already there), "
           f"judge {R.settings.judge_model}", flush=True)
-    grader, lock, spent = R.judge(), threading.Lock(), [0.0]
+    grader, lock, budget = R.judge(), threading.Lock(), Budget(max_dollars, highest=0.001)  # about $0.0004 a verdict
 
     def work(r):
         prompt = r.pop("judge_prompt", None)
         if prompt is not None and r["status"] != "failed":
             if r["type"] in ANSWERABLE and r["status"] != "answered":
                 r.update(correct=False, judge_reason="not answered")
-            elif spent[0] >= max_dollars:
+            elif not budget.start():
                 return None
             else:
                 with get_usage_metadata_callback() as cb:
-                    g = grader.invoke(prompt)
+                    try:
+                        g = grader.invoke(prompt)
+                    finally:
+                        budget.finish(dollars(cb.usage_metadata))
                 r["judge_usd"] = dollars(cb.usage_metadata)
                 r["correct"] = (r["status"] == "answered" and g.correct) if r["type"] in ANSWERABLE else g.correct
                 r["judge_reason"] = g.reason
         with lock, open(out, "a", encoding="utf-8") as f:
-            spent[0] += r.get("judge_usd", 0)
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
         return r
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         rows = [r for r in pool.map(work, rows) if r is not None]
-    print(f"graded {len(rows)}: {sum(bool(r['correct']) for r in rows)} correct, judge cost ${spent[0]:.3f}")
+    print(f"graded {len(rows)}: {sum(bool(r['correct']) for r in rows)} correct, judge cost ${budget.spent:.3f}")
 
 
 if __name__ == "__main__":
