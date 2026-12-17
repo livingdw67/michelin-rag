@@ -20,7 +20,7 @@ from src.llm import chat_model
 from src.pipeline.answer import SYSTEM_PROMPT, answer_question
 from src.pipeline.calculator import calculate, ungrounded_numbers
 from src.pipeline.guardrails import GuardrailError, check_question, classify_input, leaks_prompt
-from src.pipeline.retrieval import get_retriever, names_a_company
+from src.pipeline.retrieval import detect_companies, get_retriever, names_a_company
 
 MAX_SUB_QUESTIONS = 8
 MAX_TOOL_ROUNDS = 5
@@ -130,10 +130,21 @@ def contextualize(state: AgentState):
     return {"standalone": rewritten or state["question"]}
 
 
+def name_company(sub, question):
+    """The sub-question with its company in it: from the planner's company field, or else one per company the user named.
+    Without a name, search covers all four reports, and a Goodyear and Bridgestone comparison was once given Michelin's
+    figure."""
+    if names_a_company(sub.question):
+        return [sub.question]
+    if sub.company in COMPANIES:
+        return [f"{sub.company}: {sub.question}"]
+    return [f"{c}: {sub.question}" for c in detect_companies(question)] if names_a_company(question) else [sub.question]
+
+
 def plan(state: AgentState):
     result = _llm(reasoning_effort="low").with_structured_output(Plan).invoke(
         PLAN_PROMPT.format(question=state["standalone"]))
-    subs = [s.question for s in result.sub_questions][:MAX_SUB_QUESTIONS]
+    subs = [q for s in result.sub_questions for q in name_company(s, state["standalone"])][:MAX_SUB_QUESTIONS]
     if result.route == "multi" and len(subs) >= 2:
         return {"route": "multi", "sub_questions": subs}
     return {"route": "single", "sub_questions": []}

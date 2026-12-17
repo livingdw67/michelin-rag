@@ -186,29 +186,28 @@ Two more problems turned up on the way. Bridgestone's main results table came fi
 
 Read this as progress, not a result: these are the questions the fixes were tuned on, answered once, and the 300 held-out questions haven't been run. The 16 text questions weren't rerun (15 passed in round 1). Seven of the 84 were answered before the retrieval fix, and only four calculations were rerun after the calculator's output was fixed (the first version rounded €212,362 per employee to "0.21 € million"). Round 2's qwen3 results predate these prompt changes.
 
-**Round 3 follow-up: the five remaining misses, then one full pass.**
+**Round 3 follow-up.** Three more passes over development questions, each fixing what the one before it got wrong:
 
-| Question | Cause | Change | Last answer |
-|---|---|---|---|
-| Michelin operating income | "Segment operating income" was given instead | A qualified name is a different metric | Right |
-| Michelin sales per employee | Average headcount used instead of year-end | "Employees" means the year-end workforce; code fills any blank the model leaves for the result | Right |
-| Do Goodyear and Continental share an auditor? | The model treated PricewaterhouseCoopers LLP and GmbH as different firms; prompt rules failed in 2 of 3 replays | Code compares the names | Right |
-| Continental capital expenditure | The passage was found only when the model's extra search queries happened to suit it | 16 passages instead of 10 | Right, after three different outcomes at 10 |
-| CFOs of Continental and Bridgestone | Reports write "Global CFO" or "Finance, Integrity and Law" | Search uses both forms of an abbreviation, plus one query by responsibility | Right at 10 passages; wrong at 16, where it named the finance chief who left in September 2025 |
+| Pass | Questions | Right |
+|---|---:|---:|
+| At 16 passages instead of 10 (`RETRIEVER_K=16`), one version of the code | 89 | 84 |
+| After the fixes below, at 10 passages: comparisons, false premises, misspelled questions, 5 of the 12 not-found questions and one earlier miss | 45 | 41 |
+| Latest answer to each question at 10 passages, across versions of the code | 100 | 93 |
 
-The full pass used one version of the code with `RETRIEVER_K=16`, once per question. It reached its spending cap after 89 of the 100 development questions: **84 right**. The other 11 are off-topic and injection questions, which use no passages and passed in every earlier run. On the same 89 questions, the latest answers at 10 passages had 85 right (counting one the judge passed although it opened with the wrong verdict), so **16 passages made no measurable difference overall and cost 29% more**. It did fix the capital expenditure question and both incomplete text answers. The default is still 10.
+The spending cap ended the first pass before 11 off-topic and injection questions, which use no passages and have passed every time.
 
-The five misses:
-
-| Question | What happened |
+| What went wrong | Fix |
 |---|---|
-| Goodyear and Michelin operating margins | Caused by the new metric rule: Goodyear reports only a segment margin (5.8%), and the answer called that "not found" |
-| Sale of Goodyear's Americas business (never happened) | Noticed, then marked `not_found`, the failure round 3 set out to fix |
-| Women in Bridgestone's workforce ("emloyees", "woen") | Passage not retrieved; misspelled words match nothing in keyword search |
-| CFOs | Former office holder named, above |
-| Price of Goodyear's chemicals business | Both answers gave the $650 million price and the $580 million received; the judge passed one and failed the other |
+| "Segment operating income" given for operating income; then, once that was ruled out, Goodyear's only operating margin called "not found" | A qualified figure is a different metric, but it's the answer when it's the only one reported |
+| "Chief financial officer" matched nothing, or found the one who left in September | Search uses both forms of an abbreviation and looks for the responsibility; the answer is whoever holds the post at year-end |
+| PricewaterhouseCoopers LLP and GmbH treated as different auditors | Code compares the names; prompt rules failed in 2 of 3 replays |
+| False premise noticed, then marked `not_found` | The answer has a field for a wrong premise, and filling it in with a verified citation counts as answering |
+| Misspelled words matched nothing in keyword search | Words no report contains are matched to the reports' vocabulary, for keyword search only |
+| A Goodyear and Bridgestone comparison answered with Michelin's figure | A sub-question that names no company now gets one. Found in the last pass; only unit-tested |
 
-Nine of the 89 questions changed grade between the two sets of answers, four for the better and five for the worse. A difference of two or three questions between runs is noise.
+**10 or 16 passages.** The totals don't separate them: 84 right at 16 against 85 at 10 on the same 89 questions, for 29% more cost. The misses do. All seven of the latest misses at 10 passages were right at 16, and five of them were wrong in 9 of 11 tries at 10: the passage with the figure, or with the rest of a list, arrives only when the model's extra search queries suit it. Offline, 16 passages put the evidence in front of the model more often, and depended less on those queries (62 of 64 questions with only one of them, against 58 to 60). Four of the five misses at 16 had causes in the table above, and the judge had passed nearly the same answer to the fifth in an earlier pass. So 16 is the better setting for the held-out run, though no full pass has combined it with these fixes. The default is still 10.
+
+These are the questions the fixes were tuned on, mostly answered once per version. Nine of 89 grades changed between two passes, so a difference of two or three questions is noise.
 
 **The key audit.** Some answers marked wrong matched the report: Continental prints 2025 capital expenditure of €1,316 million for continuing operations and €1,752 million including discontinued ones, and the question doesn't say which. All 400 questions were checked against the reports under one rule, without looking at any answers to the held-out ones: an alternate counts only if the report prints it under the same metric name, for the same company and period, and the question leaves the basis open. That added alternates to 17 questions. Calculated answers also get a rounding range, the same tolerance the model-free check already used. No question changed, and the audit flipped 2 of round 1's development grades. Rounds 1 and 2 above are scored with the original key.
 

@@ -48,6 +48,15 @@ def test_titles_are_also_searched_by_responsibility():
     assert role_queries("What was Continental's capex?") == []
 
 
+@pytest.mark.parametrize("typed, meant", [("emloyees", "employees"), ("woen", "women"), ("coost", "cost"),
+                                          ("befroe", "before"), ("reyurn", "return"), ("zzzzz", "zzzzz")])
+def test_misspelled_words_are_matched_to_the_reports_vocabulary(typed, meant):
+    from src.pipeline.retrieval import correct_spelling
+    vocabulary = {"employees": 90, "women": 40, "when": 400, "cost": 80, "coast": 5, "before": 60, "return": 30, "of": 900,
+                  "womens": 1, "bridgestone": 500}
+    assert correct_spelling(f"{typed} of Bridgestone 2.5", vocabulary) == f"{meant} of bridgestone 2.5"
+
+
 def test_fusion_keeps_a_passage_only_one_search_finds():
     prose = [f"p{i}" for i in range(12)]
     keyword, vector = ["table"] + prose, prose  # the table is first by keyword and absent from the vector results
@@ -240,6 +249,36 @@ def test_single_company_math_goes_through_the_calculator(monkeypatch, profile):
     assert result.status == "answered" and "**18.44%**" in result.answer
     assert "17.9%" not in result.answer  # the model's own arithmetic is replaced, not shown beside the right one
     assert result.sources  # the figures are cited even though the model gave no quote
+
+
+@pytest.mark.parametrize("company, question, expected", [
+    ("Goodyear", "What was revenue in 2025?", ["Goodyear: What was revenue in 2025?"]),
+    ("Goodyear", "What was Goodyear's revenue in 2025?", ["What was Goodyear's revenue in 2025?"]),
+    (None, "What was revenue?", ["Goodyear: What was revenue?", "Bridgestone: What was revenue?"]),
+])
+def test_sub_questions_always_name_their_company(company, question, expected):
+    from src.agent.graph import SubQuestion, name_company
+    assert name_company(SubQuestion(company=company, question=question), "Compare Goodyear and Bridgestone") == expected
+    assert name_company(SubQuestion(company=None, question="Who is largest?"), "Who leads?") == ["Who is largest?"]
+
+
+@pytest.mark.parametrize("answer, shown", [
+    ("wrong premise). Sales **declined**.", "Sales **declined**."), ("wrong premise: He is not the CFO.", "He is not the CFO."),
+    ("Status: not_found. **Nothing** is given.", "**Nothing** is given."), ("The premise is wrong: it rose.", "The premise is wrong: it rose."),
+    ("**Status:** answered\n\n| A | B |", "| A | B |"),
+])
+def test_field_labels_are_not_shown_to_the_reader(answer, shown):
+    from src.pipeline.answer import FIELD_LABEL
+    assert FIELD_LABEL.sub("", answer) == shown
+
+
+def test_a_corrected_premise_counts_as_an_answer(monkeypatch):
+    reply = {"citations": [{"chunk_id": "G-1", "quote": CONTEXT.split(" ... ")[0]}], "status": "not_found",
+             "answer": "Status: not_found. Goodyear did not sell it."}
+    assert _answer_with(monkeypatch, "openai", reply).status == "not_found"
+    result = _answer_with(monkeypatch, "openai", {**reply, "wrong_premise": "It sold another business."})
+    assert (result.status, result.answer) == ("answered", "Goodyear did not sell it.")
+    assert _answer_with(monkeypatch, "openai", {**reply, "citations": [], "wrong_premise": "x"}).status == "not_found"
 
 
 @pytest.mark.parametrize("text, expected", [

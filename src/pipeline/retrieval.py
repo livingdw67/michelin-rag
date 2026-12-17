@@ -7,6 +7,7 @@ about Goodyear can never be answered from Michelin's report.
 import json
 import re
 import threading
+from collections import Counter
 
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -68,6 +69,31 @@ def tokenize(text):
     return TOKEN.findall(text.lower())
 
 
+LETTERS = "abcdefghijklmnopqrstuvwxyzäöüéèàç"
+
+
+def correct_word(word, vocabulary):
+    """The likeliest word one typing slip away: a missing, doubled or swapped letter before a wrong one, then whichever
+    the reports use most. The word itself if nothing fits."""
+    splits = [(word[:i], word[i:]) for i in range(len(word) + 1)]
+    slips = {a + c + b for a, b in splits for c in LETTERS}
+    slips |= {a + b[1] + b[0] + b[2:] for a, b in splits if len(b) > 1}
+    slips |= {a + b[1:] for a, b in splits if len(b) > 1 and b[0] == b[1]}
+    wrong = {a + c + b[1:] for a, b in splits if b for c in LETTERS} | {a + b[1:] for a, b in splits if b}
+    for candidates in (slips, wrong if len(word) > 3 else ()):  # short words are one letter from too many others
+        known = [w for w in candidates if vocabulary.get(w, 0) >= 3]  # rarer than that may be a misread scan
+        if known:
+            return max(sorted(known), key=vocabulary.get)
+    return word
+
+
+def correct_spelling(question, vocabulary):
+    """Correct the words no report contains. Only for keyword search, where such a word matches nothing anyway, so a
+    wrong guess costs little; vector search copes with misspellings and keeps the question as typed."""
+    return TOKEN.sub(lambda m: m.group(0) if len(m.group(0)) < 3 or not m.group(0).isalpha() or m.group(0) in vocabulary
+                     else correct_word(m.group(0), vocabulary), question.lower())
+
+
 _COMPANY_NAME = re.compile(r"\b(" + "|".join(re.escape(a) for meta in COMPANIES.values() for a in meta["aliases"])
                            + r")\b", re.IGNORECASE)
 
@@ -111,12 +137,14 @@ class HybridRetriever:
         with open(settings.index_dir / CHUNKS_FILE, encoding="utf-8") as f:
             self.chunks = [json.loads(line) for line in f]
         self.by_id = {c["chunk_id"]: c for c in self.chunks}
-        self.bm25 = BM25Okapi([tokenize(c["text"]) for c in self.chunks])
+        tokens = [tokenize(c["text"]) for c in self.chunks]
+        self.bm25 = BM25Okapi(tokens)
+        self.vocabulary = Counter(t for chunk in tokens for t in chunk)
         self.store = Chroma(collection_name=COLLECTION, embedding_function=embeddings(),
                             persist_directory=str(settings.index_dir))
 
     def _keyword(self, question, companies, scopes):
-        scores = self.bm25.get_scores(tokenize(question))
+        scores = self.bm25.get_scores(tokenize(correct_spelling(question, self.vocabulary)))
         ranked = sorted(range(len(self.chunks)), key=lambda i: scores[i], reverse=True)
         hits = [self.chunks[i]["chunk_id"] for i in ranked
                 if scores[i] > 0 and self.chunks[i]["company"] in companies and self.chunks[i]["scope"] in scopes]
