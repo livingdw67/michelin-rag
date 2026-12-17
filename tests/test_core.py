@@ -4,7 +4,7 @@ from langchain_core.documents import Document
 
 from src.pipeline.answer import Citation
 from src.pipeline.guardrails import GuardrailError, check_question, quote_in_text, verify_citations
-from src.pipeline.retrieval import detect_companies, reciprocal_rank_fusion, tokenize
+from src.pipeline.retrieval import detect_companies, fuse, reciprocal_rank_fusion, tokenize
 
 
 def test_detect_single_company():
@@ -32,6 +32,19 @@ def test_rrf_rewards_items_ranked_high_in_both_lists():
 
 def test_rrf_includes_items_from_either_list():
     assert set(reciprocal_rank_fusion([["a"], ["z"]], k=60)) == {"a", "z"}
+
+
+def test_fusion_keeps_a_passage_only_one_search_finds():
+    prose = [f"p{i}" for i in range(12)]
+    keyword, vector = ["table"] + prose, prose  # the table is first by keyword and absent from the vector results
+    assert "table" not in reciprocal_rank_fusion([keyword, vector, vector, keyword[1:]], k=60)[:10]
+    top = fuse([keyword, vector, vector, keyword[1:]], 10, 60)
+    assert top[:10] == [f"p{i}" for i in range(10)] and top[10:] == ["table"]  # added, not swapped in
+
+
+def test_fusion_adds_nothing_when_the_best_hits_are_already_in():
+    assert fuse([["a", "b", "c"], ["a", "c", "b"]], 2, 60) == ["a", "b"]
+    assert fuse([[], ["a", "b"]], 5, 60) == ["a", "b"]
 
 
 def test_quote_exact_and_whitespace_insensitive():
@@ -164,9 +177,9 @@ CONTEXT = "Net sales 18,280 ... Cost of goods sold 14,909 ... Interest expense $
     ("__import__('os')", "", ""),
     ("", "", ""),
 ])
-def test_local_calculations_use_only_figures_from_the_excerpts(expression, unit, expected):
-    from src.pipeline.answer import LocalGroundedAnswer, apply_calculation
-    result = LocalGroundedAnswer(calculation=expression, result_unit=unit, answer="Gross margin", status="answered")
+def test_calculations_use_only_figures_from_the_excerpts(expression, unit, expected):
+    from src.pipeline.answer import GroundedAnswer, apply_calculation
+    result = GroundedAnswer(calculation=expression, result_unit=unit, answer="Gross margin", status="answered")
     docs = [Document(page_content=line, metadata={"chunk_id": f"G-{i}", "doc": "10-K", "page": i})
             for i, line in enumerate(CONTEXT.split(" ... "))]
     calc = apply_calculation(result, docs, CONTEXT)
@@ -185,23 +198,76 @@ def test_the_models_own_arithmetic_is_dropped_when_the_calculator_answers():
     assert "18.4%" in drop_unsupported_sentences("That is 18.4%.", CONTEXT, 18.4415)  # the result, rounded, stays
 
 
-def test_only_the_local_profile_gets_the_calculation_schema(monkeypatch):
+def _answer_with(monkeypatch, profile, *replies):
+    """answer_question with the model's structured replies fixed, in order, and one excerpt retrieved."""
+    from langchain_core.runnables import RunnableLambda
     from src.pipeline import answer
-
-    captured = {}
 
     class FakeLLM:
         def with_structured_output(self, schema):
-            captured["schema"] = schema
-            raise RuntimeError("stop")
+            assert schema is answer.GroundedAnswer
+            queue = iter(replies)
+            return RunnableLambda(lambda _: answer.GroundedAnswer(**next(queue)))
 
     class FakeRetriever:
         def retrieve(self, question):
-            return []
+            return [Document(page_content=CONTEXT, metadata={"chunk_id": "G-1", "doc": "10-K", "page": 1})]
 
-    for profile, schema in (("openai", answer.GroundedAnswer), ("local", answer.LocalGroundedAnswer)):
+    monkeypatch.setattr(answer.settings, "llm_profile", profile)
+    return answer.answer_question("Goodyear gross margin 2025", retriever=FakeRetriever(), llm=FakeLLM())
+
+
+MARGIN = {"calculation": "(18,280 - 14,909) / 18,280 * 100", "result_unit": "%"}
+
+
+@pytest.mark.parametrize("profile", ["openai", "local"])
+def test_single_company_math_goes_through_the_calculator(monkeypatch, profile):
+    result = _answer_with(monkeypatch, profile, {**MARGIN, "status": "answered", "answer": "The gross margin was 17.9%."})
+    assert result.status == "answered" and "**18.44%**" in result.answer
+    assert "17.9%" not in result.answer  # the model's own arithmetic is replaced, not shown beside the right one
+    assert result.sources  # the figures are cited even though the model gave no quote
+
+
+def test_a_calculation_that_cannot_run_is_retried_once(monkeypatch):
+    words = {"calculation": "$18,280 million / 100 stores", "result_unit": "$", "status": "answered", "answer": "Sales per store."}
+    result = _answer_with(monkeypatch, "openai", words, {**MARGIN, "status": "answered", "answer": "Margin."})
+    assert "**18.44%**" in result.answer
+    twice = _answer_with(monkeypatch, "openai", words, words)  # still unusable: no result is made up
+    assert "Calculation" not in twice.answer
+
+
+def test_calculations_accept_figures_written_out_in_full_but_not_invented_ones():
+    from src.pipeline.answer import calculation_problem
+    assert calculation_problem("18,280,000,000 / 14,909", CONTEXT) is None  # "18,280" in millions
+    assert calculation_problem("18,280 * 1,000,000 / 14,909", CONTEXT) is None
+    assert "19,999" in calculation_problem("19,999 / 14,909", CONTEXT)
+    assert "plain arithmetic" in calculation_problem("18,280 million / 14,909", CONTEXT)
+
+
+def test_small_and_large_results_keep_useful_precision():
+    from src.pipeline.answer import show_number
+    assert [show_number(v) for v in (0.212362, 18.441, 212362.25, -245.0, 0)] == ["0.2124", "18.44", "212,362", "-245.00", "0.00"]
+
+
+def test_a_side_calculation_does_not_turn_a_decline_into_an_answer(monkeypatch):
+    reply = {**MARGIN, "status": "not_found", "answer": "The report doesn't give the 2026 margin."}
+    assert _answer_with(monkeypatch, "openai", reply).status == "not_found"
+    assert _answer_with(monkeypatch, "local", reply).status == "answered"  # the small model mislabels what it found
+
+
+def test_only_the_local_profile_gets_the_extra_status_rule(monkeypatch):
+    from src.pipeline import answer
+    for profile in ("openai", "local"):
         monkeypatch.setattr(answer.settings, "llm_profile", profile)
-        with pytest.raises(RuntimeError):
-            answer.answer_question("Goodyear gross margin 2025", retriever=FakeRetriever(), llm=FakeLLM())
-        assert captured["schema"] is schema
         assert (answer.system_prompt() == answer.SYSTEM_PROMPT) == (profile == "openai")
+
+
+def test_prompts_say_which_years_are_results():
+    from config.settings import COMPANIES, fiscal_years_note
+    from src.agent.graph import PLAN_PROMPT
+    from src.pipeline.answer import SYSTEM_PROMPT
+    note = fiscal_years_note()
+    assert all(f"{name} {c['actuals_through']}" in note for name, c in COMPANIES.items())
+    assert "Bridgestone's results stop at 2024" in note and "Michelin's results stop" not in note
+    assert note in SYSTEM_PROMPT and note in PLAN_PROMPT
+    assert "Compare margins" in PLAN_PROMPT.format(question="Compare margins")  # still a template

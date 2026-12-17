@@ -68,7 +68,7 @@ def auto_check(item, status, answer):
     if status != "answered":
         return False
     if kind in ("number", "calc"):
-        return number_matches(item["truth"], answer)
+        return any(number_matches(t, answer) for t in [item["truth"], *item.get("alt_truths", [])])
     if kind == "text":
         return _must_present(item["must"], answer)
     if kind == "comparison":
@@ -79,8 +79,30 @@ def auto_check(item, status, answer):
     # false premise: the correct figure or name must appear
     figures = [e for e in item["evidence"] if re.fullmatch(r"[\d,.]+", e)]
     names = [e for e in item["evidence"] if e not in figures]
-    return (_targets_present([float(f.replace(",", "")) for f in figures[:1]], answer) if figures
+    return (_targets_present([(float(figures[0].replace(",", "")), *item.get("alt_truths", []))], answer) if figures
             else _must_present([re.escape(n) for n in names[:1]], answer))
+
+
+def rounding_range(item):
+    """(low, high) in size for a calculated truth: the model-free check's own tolerance, half a unit of the place
+    the key is written to or 0.5%. Reports round their inputs, so their printed results can differ in the last digit
+    (Continental prints +40.1% where its printed share prices give +40.15%)."""
+    truth = abs(item["truth"])
+    written = next((d for d in (2, 1, 0) if f"{truth:,.{d}f}" in item["expected"]), None)
+    pad = max(0.005 * truth, 0 if written is None else 0.5 * 10 ** -written)
+    return truth - pad, truth + pad
+
+
+def reference(item):
+    """The expected answer as the judge sees it: the key, its rounding range if it's calculated, and any other
+    figure the report prints for the same question (key_audit.py)."""
+    text = item["expected"]
+    if item["type"] == "calc":
+        low, high = rounding_range(item)
+        text += f". Rounding: a result from {low:,.2f} to {high:,.2f} in the same direction also matches"
+    if item.get("accept"):
+        text += f". Also correct, since the report prints it too: {item['accept']}"
+    return text
 
 
 def passes_by_status(item, status):

@@ -14,7 +14,7 @@ from langchain_core.tools import tool
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from config.settings import settings
+from config.settings import fiscal_years_note, settings
 from src.llm import chat_model
 from src.pipeline.answer import SYSTEM_PROMPT, answer_question
 from src.pipeline.calculator import calculate, ungrounded_numbers
@@ -32,15 +32,19 @@ Conversation:
 
 Latest question: {question}"""
 
-PLAN_PROMPT = """You plan how to answer questions about four tire companies' 2025 annual reports \
+PLAN_PROMPT = f"""You plan how to answer questions about four tire companies' 2025 annual reports \
 (Michelin, Goodyear, Continental, Bridgestone).
 
 Choose route "single" if the question asks about one company (any number of closely related facts that \
 one search can find), or is general/off-topic. Choose "multi" if it compares companies or asks for several \
 distinct metrics. For "multi", write sub-questions that each name exactly ONE company and ONE metric, are fully \
-self-contained, and keep the question's year. Do not answer the question.
+self-contained, and name a year. Do not answer the question.
 
-Question: {question}"""
+Years: {fiscal_years_note()} Each company is compared on its own latest year with actual results, so write that year \
+into its sub-questions when the question names no year, says "latest", or names a year that company's report has no \
+results for. Ask for a plan, target or forecast only if the question does.
+
+Question: {{question}}"""
 
 SYNTHESIZE_PROMPT = """Combine the verified sub-answers below into one answer to the user's question.
 
@@ -51,7 +55,9 @@ Rules:
 4. Keep units and currencies as reported. Do not convert currencies. Use a Markdown table for comparisons.
 5. Only calculate what the question asks for or what is needed to answer it (e.g. "which is larger" may need \
 one difference). Round percentages to one decimal and ratios to two decimals.
-6. Be concise: no closing offers or suggestions. Do not include citations or chunk ids; sources are attached \
+6. Show the fiscal year next to each company's figures, and say so when the years differ. Never show a planned or \
+forecast figure as a result.
+7. Be concise: no closing offers or suggestions. Do not include citations or chunk ids; sources are attached \
 separately."""
 
 

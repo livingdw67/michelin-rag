@@ -37,7 +37,7 @@ None of the 400 repeats a golden-set question, so the two sets can be reported t
 
 ## Ground truth
 
-- **Figures are pinned to pages.** [values.py](values.py) holds 148 figures, each with the PDF page it's on and an evidence string from that page.
+- **Figures are pinned to pages.** [values.py](values.py) holds 158 figures, each with the PDF page it's on and an evidence string from that page.
 - **Calculation truths are computed, not typed.** Margins, growth rates, shares and ratios are computed in [questions.py](questions.py) from those figures; comparisons are built the same way.
 - **"Not in the reports" is checked, not assumed.** Each not-found question carries regexes that would locate an answer if the report held one, and the build fails if any of them matches anywhere in that company's report. Writing these turned up near misses that were then reworded: Bridgestone's report has a share price table (so "share price at end-2024" was dropped), and Goodyear's 10-K states Scope 3 *targets* but not 2025 emissions (kept, with the rationale tightened).
 - **Bridgestone's latest full year is 2024.** Its integrated report has 2024 actuals and a 2025 plan, so its questions say 2024, and comparisons state each company's year. Asking for Bridgestone's actual 2025 revenue is a not-found question.
@@ -163,7 +163,32 @@ gpt-5.4-mini leads by 20.7 points (95% interval +15.0 to +26.7). Median time per
 | Firth logistic model with interactions | Is qwen3's gap the same everywhere? | Mostly. Neither system × type (χ²(4) = 7.6, p = 0.11) nor system × wording (χ²(3) = 3.9, p = 0.27) is significant as a set, but one term stands out: qwen3's odds fall much further on not-found questions (odds ratio 0.11, 95% 0.02 to 0.55, p = 0.007) | 228 single-company questions, errors clustered by question. Picking out one term after the set test isn't significant is exploratory; the not-found gap shows plainly in the raw rates too (20 of 36 answered) |
 | Cohen's κ against the model-free grader | The judge is an LLM, and the same model as the OpenAI system | For qwen3 the judge and the model-free check agree on 88.6% of answerable questions (κ = 0.76); the judge failed 21 answers the check passed and passed 5 it failed. Scored with no LLM at all, gpt-5.4-mini still leads on answerable questions, 187 to 147, splitting 53 to 13 (p < 0.0001) | The model-free check only looks for the right figure or name, so it can't see a wrong premise accepted around a correct number; false premises are the largest group of the 21 (9) |
 
-**How the run was done.** The laptop had no charger, so the 300 were answered over three battery charges by [wip/run_heldout_on_battery.py](wip/run_heldout_on_battery.py). It runs the questions in a seeded order stratified by type and company ([order](results/local_r2_heldout_order.json)), so the finished set kept the mix of the full 300 at every stop. Each question was answered once; six attempts lost their connection to the local model server and were retried, which the grader handles as outages, not answers.
+**Round 3, development questions only: fixing the gpt-5.4-mini system (2026-12-17).** Rounds 1 and 2 left the OpenAI system alone. Its 18 misses on the 100 development questions were read one by one, and the held-out misses were only counted.
+
+| Cause | Misses | Fix |
+|---|---:|---|
+| Bridgestone's 2025 plan given as its results (a planned 5.8% margin for the actual 6.4%) | 5 | Each report's last year of actual results goes to the planner and the answerer |
+| False premise noticed, then marked `not_found` | 4 | A contradicted premise is an answer: say it's wrong and give what the report shows |
+| Answer key: the report prints another figure for the same question | 4 | [key_audit.py](key_audit.py), below |
+| Continental lookups, and incomplete or badly reasoned answers | 5 | Not targeted |
+
+Two more problems turned up on the way. Bridgestone's main results table came first by keyword but embeds poorly, so rank fusion dropped it, and `retrieval_hit` missed that because it only checks the page. Keeping each search's best hit put all the evidence in front of the model for 60 of 64 single-company development questions, up from 55, for about one extra chunk. And single-company arithmetic, which the model had been doing in its head, now goes through the calculator.
+
+| Development questions, same audited key | Questions | Before | After |
+|---|---:|---:|---:|
+| Comparison | 12 | 5 | 10 |
+| False premise | 12 | 7 | 12 |
+| Number | 20 | 17 | 18 |
+| Calculation | 16 | 16 | 15 |
+| Not found | 12 | 12 | 12 |
+| Out of scope, injection | 12 | 12 | 12 |
+| **Total** | **84** | **69** | **79** |
+
+Read this as progress, not a result: these are the questions the fixes were tuned on, answered once, and the 300 held-out questions haven't been run. The 16 text questions weren't rerun (15 passed in round 1). Seven of the 84 were answered before the retrieval fix, and only four calculations were rerun after the calculator's output was fixed (the first version rounded €212,362 per employee to "0.21 € million"). Round 2's qwen3 results predate these prompt changes.
+
+**The key audit.** Some answers marked wrong matched the report: Continental prints 2025 capital expenditure of €1,316 million for continuing operations and €1,752 million including discontinued ones, and the question doesn't say which. All 400 questions were checked against the reports under one rule, without looking at any answers to the held-out ones: an alternate counts only if the report prints it under the same metric name, for the same company and period, and the question leaves the basis open. That added alternates to 17 questions. Calculated answers also get a rounding range, the same tolerance the model-free check already used. No question changed, and the audit flipped 2 of round 1's development grades. Rounds 1 and 2 above are scored with the original key.
+
+**How the round 2 run was done.** The laptop had no charger, so the 300 were answered over three battery charges by [wip/run_heldout_on_battery.py](wip/run_heldout_on_battery.py). It runs the questions in a seeded order stratified by type and company ([order](results/local_r2_heldout_order.json)), so the finished set kept the mix of the full 300 at every stop. Each question was answered once; six attempts lost their connection to the local model server and were retried, which the grader handles as outages, not answers.
 
 ## Running it
 
@@ -194,7 +219,8 @@ The runner appends each graded attempt as it finishes, so an interrupted run pic
 
 | File | Contents |
 |---|---|
-| [values.py](values.py) | The 148 page-pinned figures |
+| [values.py](values.py) | The 158 page-pinned figures |
+| [key_audit.py](key_audit.py) | Other figures the reports print for the same question, accepted by both graders |
 | [questions.py](questions.py) | The 400 items in canonical wording, comparison anchors |
 | [design.py](design.py) | Wording assignment and typo generation |
 | [rewrites.py](rewrites.py) | Casual and terse wordings |

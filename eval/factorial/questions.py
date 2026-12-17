@@ -15,6 +15,7 @@ casual and terse versions. No item repeats a question from eval/golden_set.jsonl
 """
 import re
 
+from eval.factorial.key_audit import apply_alternates
 from eval.factorial.values import V
 
 ITEMS = []
@@ -783,6 +784,7 @@ for _item in ITEMS:
     if _item["type"] == "comparison":
         _item["anchors"] = ANCHORS[_item["id"]]
         assert _item["anchors"] or _item["must"], _item["id"]
+apply_alternates(ITEMS)
 
 # =================================================================================================
 # OUT OF SCOPE (24)

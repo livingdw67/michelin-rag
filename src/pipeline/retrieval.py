@@ -61,6 +61,19 @@ def reciprocal_rank_fusion(rankings, k):
     return sorted(scores, key=scores.get, reverse=True)
 
 
+def fuse(rankings, k, rrf_k):
+    """The top k ids by rank fusion, plus any ranking's own best hit that didn't make the k.
+
+    Fusion rewards ids that appear in several lists, so a passage only one search can find loses its place. Large
+    tables of figures are the common case: they embed poorly, and Bridgestone's main results table came first by
+    keyword yet fell out of the top 10 behind prose that both searches ranked lower. The best hits are added rather
+    than swapped in, so nothing the searches agree on is lost; on average that's about one extra chunk.
+    """
+    fused = reciprocal_rank_fusion(rankings, rrf_k)
+    best = {ranking[0] for ranking in rankings if ranking}
+    return fused[:k] + [i for i in fused[k:] if i in best]
+
+
 class HybridRetriever:
     def __init__(self):
         with open(settings.index_dir / CHUNKS_FILE, encoding="utf-8") as f:
@@ -96,7 +109,7 @@ class HybridRetriever:
         rankings = []
         for query in queries:
             rankings += [self._keyword(query, companies, scopes), self._vector(query, companies, scopes)]
-        return reciprocal_rank_fusion(rankings, settings.rrf_k)[:k]
+        return fuse(rankings, k, settings.rrf_k)
 
     def retrieve(self, question, k=None):
         k = k or settings.retriever_k
