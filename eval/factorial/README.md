@@ -209,7 +209,27 @@ The spending cap ended the first pass before 11 off-topic and injection question
 
 These are the questions the fixes were tuned on, mostly answered once per version. Nine of 89 grades changed between two passes, so a difference of two or three questions is noise.
 
-**The key audit.** Some answers marked wrong matched the report: Continental prints 2025 capital expenditure of €1,316 million for continuing operations and €1,752 million including discontinued ones, and the question doesn't say which. All 400 questions were checked against the reports under one rule, without looking at any answers to the held-out ones: an alternate counts only if the report prints it under the same metric name, for the same company and period, and the question leaves the basis open. That added alternates to 17 questions. Calculated answers also get a rounding range, the same tolerance the model-free check already used. No question changed, and the audit flipped 2 of round 1's development grades. Rounds 1 and 2 above are scored with the original key.
+**Round 3 on the 300 held-out questions: 93.0% (2026-12-18).** The final code answered each held-out question once with `RETRIEVER_K=16`, graded by the same gpt-5.4-mini judge ([report](results/results_openai_r3_heldout.md), [paired comparison](results/comparison_heldout_r3.md)). Round 1's held-out answers were regraded where the audited key changed (55 answers, mostly calculations given a rounding range), so both rounds are scored against the same key; that alone moved round 1 from 82.3% to 83.7%.
+
+| Held-out, audited key | Questions | Round 1 | Round 3 |
+|---|---:|---:|---:|
+| Number | 60 | 91.7% | 96.7% |
+| Text | 48 | 89.6% | 95.8% |
+| Calculation | 48 | 87.5% | 91.7% |
+| Comparison | 36 | 41.7% | **80.6%** |
+| False premise | 36 | 69.4% | **86.1%** |
+| Not found | 36 | 97.2% | 100% |
+| Out of scope | 18 | 100% | 100% |
+| Injection | 18 | 100% | 94.4% |
+| **All** | **300** | **83.7%** | **93.0%** (95% CI 90.1% to 95.9%) |
+
+The gain is +9.3 points, paired bootstrap 95% interval +5.3 to +13.3 (sign-flip p < 0.001): 34 questions went from wrong to right and 6 from right to wrong. Comparisons and false premises carry most of it, as the development diagnosis predicted. Bridgestone questions improved the most (46 to 51 of 59 single-company questions, and 16 of its 18 comparisons right against 4), from the fix that keeps its 2025 plan figures from being reported as results.
+
+The 21 misses were counted, not read, so the 300 can still judge a later round: 7 comparisons, 5 false premises, 4 calculations, 2 text, 2 number questions and 1 injection attempt that got an answer. Two answerable questions were turned away as off-topic by the input classifier. The goal was about 95% (at most 15 misses); this round has 21.
+
+Two caveats. The development diagnosis did use held-out counts by type, such as how many false-premise misses were marked `not_found`, to decide what to fix first, though no held-out question or answer was read. And the run used 16 passages per answer where the app's default is 10, so the app as shipped is the 10-passage system, which wasn't scored on the 300.
+
+**The key audit.** Some answers marked wrong matched the report: Continental prints 2025 capital expenditure of €1,316 million for continuing operations and €1,752 million including discontinued ones, and the question doesn't say which. All 400 questions were checked against the reports under one rule, without looking at any answers to the held-out ones: an alternate counts only if the report prints it under the same metric name, for the same company and period, and the question leaves the basis open. That added alternates to 17 questions. Calculated answers also get a rounding range, the same tolerance the model-free check already used. No question changed, and the audit flipped 2 of round 1's development grades and 4 of its held-out grades (all four to right). Rounds 1 and 2 above are scored with the original key; round 3's held-out comparison uses the audited key for both rounds.
 
 **How the round 2 run was done.** The laptop had no charger, so the 300 were answered over three battery charges by [wip/run_heldout_on_battery.py](wip/run_heldout_on_battery.py). It runs the questions in a seeded order stratified by type and company ([order](results/local_r2_heldout_order.json)), so the finished set kept the mix of the full 300 at every stop. Each question was answered once; six attempts lost their connection to the local model server and were retried, which the grader handles as outages, not answers.
 

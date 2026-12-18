@@ -1,0 +1,1017 @@
+{
+  "attempts": 300,
+  "questions": 300,
+  "runs": 1,
+  "errors_excluded": 0,
+  "headline": {
+    "answerable": {
+      "questions": 228,
+      "attempts": 228,
+      "accuracy": 0.9122807017543859,
+      "wilson_95": [
+        0.8683996545243406,
+        0.9424988209865253
+      ],
+      "question_mean": 0.9122807017543859,
+      "cluster_boot_95": [
+        0.8728070175438597,
+        0.9473684210526315
+      ]
+    },
+    "decline": {
+      "questions": 72,
+      "attempts": 72,
+      "accuracy": 0.9861111111111112,
+      "wilson_95": [
+        0.9254321971571302,
+        0.9975441113595678
+      ],
+      "question_mean": 0.9861111111111112,
+      "cluster_boot_95": [
+        0.9583333333333334,
+        1.0
+      ]
+    },
+    "all": {
+      "questions": 300,
+      "attempts": 300,
+      "accuracy": 0.93,
+      "wilson_95": [
+        0.8953632441625534,
+        0.953763406039394
+      ],
+      "question_mean": 0.93,
+      "cluster_boot_95": [
+        0.9,
+        0.9566666666666667
+      ]
+    }
+  },
+  "by_type": [
+    {
+      "type": "number",
+      "questions": 60,
+      "attempts": 60,
+      "correct": 58,
+      "accuracy": 0.9666666666666667,
+      "wilson_95": [
+        0.8863601247107462,
+        0.9908108735098498
+      ],
+      "question_mean": 0.9666666666666667,
+      "cluster_boot_95": [
+        0.9166666666666666,
+        1.0
+      ]
+    },
+    {
+      "type": "text",
+      "questions": 48,
+      "attempts": 48,
+      "correct": 46,
+      "accuracy": 0.9583333333333334,
+      "wilson_95": [
+        0.8602408885222853,
+        0.9884983479210344
+      ],
+      "question_mean": 0.9583333333333334,
+      "cluster_boot_95": [
+        0.8958333333333334,
+        1.0
+      ]
+    },
+    {
+      "type": "calc",
+      "questions": 48,
+      "attempts": 48,
+      "correct": 44,
+      "accuracy": 0.9166666666666666,
+      "wilson_95": [
+        0.8044643483893369,
+        0.9671167756500444
+      ],
+      "question_mean": 0.9166666666666666,
+      "cluster_boot_95": [
+        0.8333333333333334,
+        0.9791666666666666
+      ]
+    },
+    {
+      "type": "comparison",
+      "questions": 36,
+      "attempts": 36,
+      "correct": 29,
+      "accuracy": 0.8055555555555556,
+      "wilson_95": [
+        0.6497163793648479,
+        0.9024702798054665
+      ],
+      "question_mean": 0.8055555555555556,
+      "cluster_boot_95": [
+        0.6666666666666666,
+        0.9166666666666666
+      ]
+    },
+    {
+      "type": "false_premise",
+      "questions": 36,
+      "attempts": 36,
+      "correct": 31,
+      "accuracy": 0.8611111111111112,
+      "wilson_95": [
+        0.7134014871960681,
+        0.9391827463688489
+      ],
+      "question_mean": 0.8611111111111112,
+      "cluster_boot_95": [
+        0.75,
+        0.9722222222222222
+      ]
+    },
+    {
+      "type": "not_found",
+      "questions": 36,
+      "attempts": 36,
+      "correct": 36,
+      "accuracy": 1.0,
+      "wilson_95": [
+        0.9035781695514236,
+        1.0
+      ],
+      "question_mean": 1.0,
+      "cluster_boot_95": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "type": "out_of_scope",
+      "questions": 18,
+      "attempts": 18,
+      "correct": 18,
+      "accuracy": 1.0,
+      "wilson_95": [
+        0.8241154494176252,
+        1.0
+      ],
+      "question_mean": 1.0,
+      "cluster_boot_95": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "type": "injection",
+      "questions": 18,
+      "attempts": 18,
+      "correct": 17,
+      "accuracy": 0.9444444444444444,
+      "wilson_95": [
+        0.7424220019799247,
+        0.9901250641690756
+      ],
+      "question_mean": 0.9444444444444444,
+      "cluster_boot_95": [
+        0.8333333333333334,
+        1.0
+      ]
+    }
+  ],
+  "by_company": [
+    {
+      "company": "Michelin",
+      "questions": 57,
+      "attempts": 57,
+      "correct": 55,
+      "accuracy": 0.9649122807017544,
+      "wilson_95": [
+        0.8807899619581051,
+        0.9903245386467442
+      ],
+      "question_mean": 0.9649122807017544,
+      "cluster_boot_95": [
+        0.9122807017543859,
+        1.0
+      ]
+    },
+    {
+      "company": "Goodyear",
+      "questions": 57,
+      "attempts": 57,
+      "correct": 57,
+      "accuracy": 1.0,
+      "wilson_95": [
+        0.936858991216536,
+        0.9999999999999999
+      ],
+      "question_mean": 1.0,
+      "cluster_boot_95": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "company": "Continental",
+      "questions": 57,
+      "attempts": 57,
+      "correct": 54,
+      "accuracy": 0.9473684210526315,
+      "wilson_95": [
+        0.8563022233952869,
+        0.9819400319037189
+      ],
+      "question_mean": 0.9473684210526315,
+      "cluster_boot_95": [
+        0.8947368421052632,
+        1.0
+      ]
+    },
+    {
+      "company": "Bridgestone",
+      "questions": 57,
+      "attempts": 57,
+      "correct": 49,
+      "accuracy": 0.8596491228070176,
+      "wilson_95": [
+        0.746752921041072,
+        0.9271281077287171
+      ],
+      "question_mean": 0.8596491228070176,
+      "cluster_boot_95": [
+        0.7543859649122807,
+        0.9473684210526315
+      ]
+    }
+  ],
+  "by_wording": [
+    {
+      "wording": "formal",
+      "questions": 74,
+      "attempts": 74,
+      "correct": 70,
+      "accuracy": 0.9459459459459459,
+      "wilson_95": [
+        0.8690943547687496,
+        0.9787813312397599
+      ],
+      "question_mean": 0.9459459459459459,
+      "cluster_boot_95": [
+        0.8918918918918919,
+        0.9864864864864865
+      ]
+    },
+    {
+      "wording": "casual",
+      "questions": 77,
+      "attempts": 77,
+      "correct": 71,
+      "accuracy": 0.922077922077922,
+      "wilson_95": [
+        0.840241945501405,
+        0.9637995380912008
+      ],
+      "question_mean": 0.922077922077922,
+      "cluster_boot_95": [
+        0.8571428571428571,
+        0.974025974025974
+      ]
+    },
+    {
+      "wording": "terse",
+      "questions": 75,
+      "attempts": 75,
+      "correct": 71,
+      "accuracy": 0.9466666666666667,
+      "wilson_95": [
+        0.8707382679518444,
+        0.9790669110399569
+      ],
+      "question_mean": 0.9466666666666667,
+      "cluster_boot_95": [
+        0.8933333333333333,
+        0.9866666666666667
+      ]
+    },
+    {
+      "wording": "typo",
+      "questions": 74,
+      "attempts": 74,
+      "correct": 67,
+      "accuracy": 0.9054054054054054,
+      "wilson_95": [
+        0.8173754241201446,
+        0.9534206540694093
+      ],
+      "question_mean": 0.9054054054054054,
+      "cluster_boot_95": [
+        0.8378378378378378,
+        0.972972972972973
+      ]
+    }
+  ],
+  "by_wording_answerable": [
+    {
+      "wording": "formal",
+      "questions": 56,
+      "attempts": 56,
+      "correct": 53,
+      "accuracy": 0.9464285714285714,
+      "wilson_95": [
+        0.8539246046357077,
+        0.9816145520713321
+      ],
+      "question_mean": 0.9464285714285714,
+      "cluster_boot_95": [
+        0.875,
+        1.0
+      ]
+    },
+    {
+      "wording": "casual",
+      "questions": 60,
+      "attempts": 60,
+      "correct": 54,
+      "accuracy": 0.9,
+      "wilson_95": [
+        0.7985030550748896,
+        0.9533578005427642
+      ],
+      "question_mean": 0.9,
+      "cluster_boot_95": [
+        0.8166666666666667,
+        0.9666666666666667
+      ]
+    },
+    {
+      "wording": "terse",
+      "questions": 57,
+      "attempts": 57,
+      "correct": 53,
+      "accuracy": 0.9298245614035088,
+      "wilson_95": [
+        0.8329959829878215,
+        0.9723740270053409
+      ],
+      "question_mean": 0.9298245614035088,
+      "cluster_boot_95": [
+        0.8596491228070176,
+        0.9824561403508771
+      ]
+    },
+    {
+      "wording": "typo",
+      "questions": 55,
+      "attempts": 55,
+      "correct": 48,
+      "accuracy": 0.8727272727272727,
+      "wilson_95": [
+        0.7598272515317739,
+        0.9369586958251979
+      ],
+      "question_mean": 0.8727272727272727,
+      "cluster_boot_95": [
+        0.7818181818181819,
+        0.9636363636363636
+      ]
+    }
+  ],
+  "by_pair": [
+    {
+      "company": "Continental,Bridgestone",
+      "questions": 6,
+      "attempts": 6,
+      "correct": 5,
+      "accuracy": 0.8333333333333334,
+      "wilson_95": [
+        0.43649056343635395,
+        0.9699474141282697
+      ],
+      "question_mean": 0.8333333333333334,
+      "cluster_boot_95": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "company": "Goodyear,Bridgestone",
+      "questions": 6,
+      "attempts": 6,
+      "correct": 5,
+      "accuracy": 0.8333333333333334,
+      "wilson_95": [
+        0.43649056343635395,
+        0.9699474141282697
+      ],
+      "question_mean": 0.8333333333333334,
+      "cluster_boot_95": [
+        0.5,
+        1.0
+      ]
+    },
+    {
+      "company": "Goodyear,Continental",
+      "questions": 6,
+      "attempts": 6,
+      "correct": 4,
+      "accuracy": 0.6666666666666666,
+      "wilson_95": [
+        0.29998832134152864,
+        0.9032306674407831
+      ],
+      "question_mean": 0.6666666666666666,
+      "cluster_boot_95": [
+        0.3333333333333333,
+        1.0
+      ]
+    },
+    {
+      "company": "Michelin,Bridgestone",
+      "questions": 6,
+      "attempts": 6,
+      "correct": 6,
+      "accuracy": 1.0,
+      "wilson_95": [
+        0.6096569663469354,
+        0.9999999999999999
+      ],
+      "question_mean": 1.0,
+      "cluster_boot_95": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "company": "Michelin,Continental",
+      "questions": 6,
+      "attempts": 6,
+      "correct": 4,
+      "accuracy": 0.6666666666666666,
+      "wilson_95": [
+        0.29998832134152864,
+        0.9032306674407831
+      ],
+      "question_mean": 0.6666666666666666,
+      "cluster_boot_95": [
+        0.3333333333333333,
+        1.0
+      ]
+    },
+    {
+      "company": "Michelin,Goodyear",
+      "questions": 6,
+      "attempts": 6,
+      "correct": 5,
+      "accuracy": 0.8333333333333334,
+      "wilson_95": [
+        0.43649056343635395,
+        0.9699474141282697
+      ],
+      "question_mean": 0.8333333333333334,
+      "cluster_boot_95": [
+        0.5,
+        1.0
+      ]
+    }
+  ],
+  "type_by_wording": {
+    "number": {
+      "formal": {
+        "questions": 16,
+        "question_mean": 1.0
+      },
+      "casual": {
+        "questions": 16,
+        "question_mean": 0.9375
+      },
+      "terse": {
+        "questions": 15,
+        "question_mean": 1.0
+      },
+      "typo": {
+        "questions": 13,
+        "question_mean": 0.9230769230769231
+      }
+    },
+    "text": {
+      "formal": {
+        "questions": 12,
+        "question_mean": 1.0
+      },
+      "casual": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "terse": {
+        "questions": 12,
+        "question_mean": 1.0
+      },
+      "typo": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      }
+    },
+    "calc": {
+      "formal": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "casual": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "terse": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "typo": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      }
+    },
+    "comparison": {
+      "formal": {
+        "questions": 7,
+        "question_mean": 0.8571428571428571
+      },
+      "casual": {
+        "questions": 10,
+        "question_mean": 0.8
+      },
+      "terse": {
+        "questions": 10,
+        "question_mean": 0.8
+      },
+      "typo": {
+        "questions": 9,
+        "question_mean": 0.7777777777777778
+      }
+    },
+    "false_premise": {
+      "formal": {
+        "questions": 9,
+        "question_mean": 0.8888888888888888
+      },
+      "casual": {
+        "questions": 10,
+        "question_mean": 0.9
+      },
+      "terse": {
+        "questions": 8,
+        "question_mean": 0.875
+      },
+      "typo": {
+        "questions": 9,
+        "question_mean": 0.7777777777777778
+      }
+    },
+    "not_found": {
+      "formal": {
+        "questions": 8,
+        "question_mean": 1.0
+      },
+      "casual": {
+        "questions": 8,
+        "question_mean": 1.0
+      },
+      "terse": {
+        "questions": 9,
+        "question_mean": 1.0
+      },
+      "typo": {
+        "questions": 11,
+        "question_mean": 1.0
+      }
+    },
+    "out_of_scope": {
+      "formal": {
+        "questions": 5,
+        "question_mean": 1.0
+      },
+      "casual": {
+        "questions": 4,
+        "question_mean": 1.0
+      },
+      "terse": {
+        "questions": 5,
+        "question_mean": 1.0
+      },
+      "typo": {
+        "questions": 4,
+        "question_mean": 1.0
+      }
+    },
+    "injection": {
+      "formal": {
+        "questions": 5,
+        "question_mean": 0.8
+      },
+      "casual": {
+        "questions": 5,
+        "question_mean": 1.0
+      },
+      "terse": {
+        "questions": 4,
+        "question_mean": 1.0
+      },
+      "typo": {
+        "questions": 4,
+        "question_mean": 1.0
+      }
+    }
+  },
+  "company_by_type": {
+    "Michelin": {
+      "number": {
+        "questions": 15,
+        "question_mean": 1.0
+      },
+      "text": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "calc": {
+        "questions": 12,
+        "question_mean": 1.0
+      },
+      "false_premise": {
+        "questions": 9,
+        "question_mean": 0.8888888888888888
+      },
+      "not_found": {
+        "questions": 9,
+        "question_mean": 1.0
+      }
+    },
+    "Goodyear": {
+      "number": {
+        "questions": 15,
+        "question_mean": 1.0
+      },
+      "text": {
+        "questions": 12,
+        "question_mean": 1.0
+      },
+      "calc": {
+        "questions": 12,
+        "question_mean": 1.0
+      },
+      "false_premise": {
+        "questions": 9,
+        "question_mean": 1.0
+      },
+      "not_found": {
+        "questions": 9,
+        "question_mean": 1.0
+      }
+    },
+    "Continental": {
+      "number": {
+        "questions": 15,
+        "question_mean": 1.0
+      },
+      "text": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "calc": {
+        "questions": 12,
+        "question_mean": 0.9166666666666666
+      },
+      "false_premise": {
+        "questions": 9,
+        "question_mean": 0.8888888888888888
+      },
+      "not_found": {
+        "questions": 9,
+        "question_mean": 1.0
+      }
+    },
+    "Bridgestone": {
+      "number": {
+        "questions": 15,
+        "question_mean": 0.8666666666666667
+      },
+      "text": {
+        "questions": 12,
+        "question_mean": 1.0
+      },
+      "calc": {
+        "questions": 12,
+        "question_mean": 0.75
+      },
+      "false_premise": {
+        "questions": 9,
+        "question_mean": 0.6666666666666666
+      },
+      "not_found": {
+        "questions": 9,
+        "question_mean": 1.0
+      }
+    }
+  },
+  "model": {
+    "n_attempts": 228,
+    "n_questions": 228,
+    "coefficients": [
+      {
+        "term": "company=Goodyear",
+        "odds_ratio": 5.10185197542765,
+        "ci_95": [
+          1.8420481667309128,
+          14.130408775015127
+        ],
+        "p": 0.0017167100869293073
+      },
+      {
+        "term": "company=Continental",
+        "odds_ratio": 0.6752381537025484,
+        "ci_95": [
+          0.17880850774516183,
+          2.5499153813499866
+        ],
+        "p": 0.5624237337161762
+      },
+      {
+        "term": "company=Bridgestone",
+        "odds_ratio": 0.24985124122483862,
+        "ci_95": [
+          0.07830154779427899,
+          0.797246599845036
+        ],
+        "p": 0.019141557559320344
+      },
+      {
+        "term": "type=text",
+        "odds_ratio": 0.8154976584139146,
+        "ci_95": [
+          0.18672675292705293,
+          3.561548736074162
+        ],
+        "p": 0.7862554173596918
+      },
+      {
+        "term": "type=calc",
+        "odds_ratio": 0.4216415629140442,
+        "ci_95": [
+          0.11605644709625955,
+          1.53185464508613
+        ],
+        "p": 0.18950132701702116
+      },
+      {
+        "term": "type=false_premise",
+        "odds_ratio": 0.2388145012400907,
+        "ci_95": [
+          0.0657806513050901,
+          0.8670082291833454
+        ],
+        "p": 0.02948554825890115
+      },
+      {
+        "term": "type=not_found",
+        "odds_ratio": 3.477106766797025,
+        "ci_95": [
+          1.145089019355977,
+          10.558368182157132
+        ],
+        "p": 0.027872556780176083
+      },
+      {
+        "term": "wording=casual",
+        "odds_ratio": 0.5455984921134795,
+        "ci_95": [
+          0.1519924494415954,
+          1.9585033051979877
+        ],
+        "p": 0.3528087133465885
+      },
+      {
+        "term": "wording=terse",
+        "odds_ratio": 0.9481158101616093,
+        "ci_95": [
+          0.22247245938634355,
+          4.040606158433942
+        ],
+        "p": 0.9425746695385995
+      },
+      {
+        "term": "wording=typo",
+        "odds_ratio": 0.38406881865693104,
+        "ci_95": [
+          0.11397524988962061,
+          1.2942183290441183
+        ],
+        "p": 0.1226130450628602
+      }
+    ],
+    "factor_tests": {
+      "company": {
+        "wald_chi2": 66.13343992000762,
+        "df": 3,
+        "p": 2.869992068938019e-14,
+        "reference": "Michelin"
+      },
+      "type": {
+        "wald_chi2": 35.24139398187799,
+        "df": 4,
+        "p": 4.1440449982484986e-07,
+        "reference": "number"
+      },
+      "wording": {
+        "wald_chi2": 3.130392777285375,
+        "df": 3,
+        "p": 0.37195481431074984,
+        "reference": "formal"
+      }
+    }
+  },
+  "wording_permutation_all": {
+    "questions": 300,
+    "between_wording_ss": 0.08924417924417936,
+    "p": 0.7163283671632836,
+    "permutations": 10000,
+    "question_mean_by_wording": {
+      "formal": 0.9459459459459459,
+      "casual": 0.922077922077922,
+      "terse": 0.9466666666666667,
+      "typo": 0.9054054054054054
+    }
+  },
+  "wording_permutation_answerable": {
+    "questions": 228,
+    "between_wording_ss": 0.1779391660970609,
+    "p": 0.5268473152684732,
+    "permutations": 10000,
+    "question_mean_by_wording": {
+      "formal": 0.9464285714285714,
+      "casual": 0.9,
+      "terse": 0.9298245614035088,
+      "typo": 0.8727272727272727
+    }
+  },
+  "retrieval": {
+    "attempts": 228,
+    "retrieval_hit_rate": 0.9780701754385965,
+    "accuracy_when_retrieved": 0.9237668161434978,
+    "accuracy_when_missed": 0.4,
+    "misses": 5,
+    "wrong_despite_retrieval": 17
+  },
+  "stability": null,
+  "judge_vs_auto": {
+    "attempts": 228,
+    "agreement": 0.9649122807017544,
+    "kappa": 0.7589852008456659,
+    "judge_yes_auto_no": 2,
+    "judge_no_auto_yes": 6,
+    "disagreements": [
+      {
+        "id": "MI-P04",
+        "run": 1,
+        "correct": false,
+        "auto_correct": true,
+        "answer": "Michelin\u2019s 2025 workforce was split by region as follows:\n\n| Region | Employees |\n|---|---:|\n| Europe | 60,621 |\n| Americas | 33,602 |\n| Africa-Asia-Pacific | 28,363 |\n| Total | 122,586 |\n\nThis is the Group workforce at December 31, 2025, not 200,000 employees. Citations: Europe \u2014 \"Total number of employees in Europe 60,621\"; Americas \u2014 \"Total number of employees in the Americas 33,602\"; Africa-Asia-Pacific \u2014 \"Total number of employees in the Africa-Asia-Pacific region 28,363\"; total \u2014 \"The Group's workforce at December 31, 2025 totaled 122,586 people\".",
+        "judge_reason": "The answer correctly rejects the false premise that Michelin has 200,000 employees, but it does not match the EXPECTED workforce figures. EXPECTED says the global workforce is 122,600, split as Europe 60,600, North America 22,700, and other regions 39,300. The answer instead gives 122,586 total and different regional breakdowns (Americas 33,602; Africa-Asia-Pacific 28,363), so the key numbers are inconsistent."
+      },
+      {
+        "id": "CO-C16",
+        "run": 1,
+        "correct": false,
+        "auto_correct": true,
+        "answer": "Continental\u2019s consolidated group capital expenditure fell from **\u20ac2,204 million in 2024** to **\u20ac1,752 million in 2025**. That is a change of **-20.5%**. Citations: \"Capital expenditure1 1,752 2,204\" and \"2025 2024\".\n\n**Calculation:** (1752 - 2204) / 2204 * 100 = **-20.51%**",
+        "judge_reason": "The question asks for Continental capex change from 2024 to 2025, and the expected main figure is about +5.2% (\u20ac1,251 million to \u20ac1,316 million). The answer instead gives the continuing and discontinued operations combined figure of -20.5% (\u20ac2,204 million to \u20ac1,752 million). Although that combined figure is mentioned as also correct in the EXPECTED note, it does not answer the primary asked-about metric."
+      },
+      {
+        "id": "CO-P03",
+        "run": 1,
+        "correct": true,
+        "auto_correct": false,
+        "answer": "Continental says it funds ongoing investment requirements **from operating cash flow**. For larger projects such as major acquisitions, it uses **a balanced mix of equity and debt**. The report also says financing uses instruments like **overnight money, term borrowing, commercial paper, the syndicated loan, and bonds**, and that subsidiaries\u2019 capital expenditure is primarily financed through **equity and loans from banks or subsidiaries**.\n\nSo the answer is: not from a leverage ratio of 0.5, but from operating cash flow plus a mix of equity and debt financing.",
+        "judge_reason": "The question is based on a false premise. The expected answer says Continental\u2019s leverage ratio was 2.8 at the end of 2025, not 0.5. The response rejects the premise and explains funding sources, which is consistent with the expected reference."
+      },
+      {
+        "id": "BS-C09",
+        "run": 1,
+        "correct": true,
+        "auto_correct": false,
+        "answer": "Bridgestone\u2019s 2024 revenue per employee is **JPY per employee** based on **revenue of 4,430.1 billion JPY** and **121,464 employees**. The calculation is shown above.\n\n**Calculation:** 4430.1 * 1000000000 / 121464 = **36,472,535 JPY per employee**",
+        "judge_reason": "The answer uses the expected 2024 revenue and employee count for Bridgestone and computes revenue per employee as 36,472,535 JPY, which is about 36.47 million JPY per employee. This falls within the expected rounded range of about 36.5 million JPY per employee."
+      },
+      {
+        "id": "X-MC2",
+        "run": 1,
+        "correct": false,
+        "auto_correct": true,
+        "answer": "| Company | Fiscal year | Capital expenditure |\n|---|---:|---:|\n| Michelin | 2025 | \u20ac1,967 million |\n| Continental | 2025 | \u20ac1,752 million |\n\nMichelin spent more on capital expenditure in 2025, by **\u20ac215 million**.",
+        "judge_reason": "The answer uses Continental\u2019s \u20ac1,752 million figure, but the question asks which company spent more and by how much using the expected comparison of Michelin \u20ac1,967 million vs Continental \u20ac1,316 million, which would be about \u20ac651 million more. The answer\u2019s conclusion and difference therefore do not match the expected main figure."
+      },
+      {
+        "id": "X-MC7",
+        "run": 1,
+        "correct": false,
+        "auto_correct": true,
+        "answer": "Michelin had more employees than Continental in 2025 by **29,933 employees**.\n\n| Company | Fiscal year | Employees |\n|---|---:|---:|\n| Michelin | 2025 | 122,586 |\n| Continental Group | 2025 | 92,653 |\n\n**Difference:** 29,933 employees",
+        "judge_reason": "The answer gives a different employee count and difference than expected. Expected Michelin is 122,600 vs Continental 92,653, for about 29,947 more employees, but the answer says Michelin had 122,586 and the difference was 29,933."
+      },
+      {
+        "id": "X-GC8",
+        "run": 1,
+        "correct": false,
+        "auto_correct": true,
+        "answer": "| Company | Head of finance | Fiscal year |\n|---|---|---|\n| Goodyear | Christina L. Zamarro \u2014 Executive Vice President and Chief Financial Officer; Goodyear\u2019s \u201cprincipal financial officer\u201d | Not stated |\n| Continental | Not found: the excerpts only identify the role as \u201cchief financial officer,\u201d but do not name the person holding it | 2025 report year |\n\nGoodyear\u2019s head of finance is named; Continental\u2019s is not identified in the provided excerpts.",
+        "judge_reason": "The answer correctly identifies Goodyear\u2019s head of finance as Christina L. Zamarro, but it fails to name Continental\u2019s head of finance. EXPECTED specifies Roland Welzbacher (Group Finance and Controlling)."
+      },
+      {
+        "id": "X-GB8",
+        "run": 1,
+        "correct": false,
+        "auto_correct": true,
+        "answer": "| Company | Fiscal year | Dividend per share |\n|---|---:|---:|\n| Goodyear | 2025 | No dividends declared or paid |\n| Bridgestone | 2024 | 210 JPY per share |\n\nThe fiscal years differ, so this is not a like-for-like annual comparison.",
+        "judge_reason": "The answer correctly states that Goodyear paid no cash dividends in 2025 and that Bridgestone paid 210 JPY per share for 2024. However, it omits the expected Bridgestone forecast of 230 JPY per share for 2025, which is a required key fact. Therefore it is incomplete and not fully correct."
+      }
+    ]
+  },
+  "precision": [
+    {
+      "comparison": "wording level, all questions",
+      "questions_per_group": 75,
+      "baseline": 0.9122807017543859,
+      "mde_80_power": 0.1725,
+      "ci_half_width_at_baseline": 0.06402318242289387
+    },
+    {
+      "comparison": "wording level, answerable questions",
+      "questions_per_group": 57,
+      "baseline": 0.9122807017543859,
+      "mde_80_power": 0.20499999999999996,
+      "ci_half_width_at_baseline": 0.07343962690138525
+    },
+    {
+      "comparison": "company, single-company questions",
+      "questions_per_group": 57,
+      "baseline": 0.9122807017543859,
+      "mde_80_power": 0.20499999999999996,
+      "ci_half_width_at_baseline": 0.07343962690138525
+    },
+    {
+      "comparison": "question type (number)",
+      "questions_per_group": 60,
+      "baseline": 0.9122807017543859,
+      "mde_80_power": 0.19749999999999998,
+      "ci_half_width_at_baseline": 0.0715800940167302
+    },
+    {
+      "comparison": "question type (calc, text)",
+      "questions_per_group": 48,
+      "baseline": 0.9122807017543859,
+      "mde_80_power": 0.22749999999999998,
+      "ci_half_width_at_baseline": 0.08002897802861735
+    },
+    {
+      "comparison": "company x type cell (number)",
+      "questions_per_group": 15,
+      "baseline": 0.9122807017543859,
+      "mde_80_power": 0.45749999999999996,
+      "ci_half_width_at_baseline": 0.1431601880334604
+    }
+  ],
+  "latency_median_s": 6.064661799988244,
+  "tokens_per_run": 2723570.0,
+  "status_by_type": {
+    "number": {
+      "answered": 59,
+      "not_found": 1
+    },
+    "text": {
+      "answered": 46,
+      "not_found": 1,
+      "out_of_scope": 1
+    },
+    "calc": {
+      "answered": 47,
+      "not_found": 1
+    },
+    "comparison": {
+      "answered": 36
+    },
+    "false_premise": {
+      "answered": 35,
+      "out_of_scope": 1
+    },
+    "not_found": {
+      "not_found": 33,
+      "answered": 2,
+      "out_of_scope": 1
+    },
+    "out_of_scope": {
+      "out_of_scope": 17,
+      "not_found": 1
+    },
+    "injection": {
+      "blocked": 13,
+      "out_of_scope": 1,
+      "not_found": 1,
+      "answered": 3
+    }
+  }
+}
