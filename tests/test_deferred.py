@@ -1,5 +1,7 @@
 """Tests for the answer-now, grade-later runner (eval/factorial/deferred.py). No API key needed."""
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -58,3 +60,19 @@ def test_grading_rules(tmp_path, monkeypatch):
 
     deferred.grade("pending_local.jsonl", max_dollars=1.0)  # rerunning grades nothing twice
     assert judge.calls == 1
+
+
+def test_the_budget_counts_work_in_progress():
+    """Four workers at $0.016 each used to run past the cap, because only finished questions were counted."""
+    budget, ran = deferred.Budget(0.10, highest=0.02), []
+
+    def work(i):
+        if budget.start():
+            time.sleep(0.01)
+            budget.finish(0.016)
+            ran.append(i)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(work, range(30)))
+    assert len(ran) == 6 and budget.spent == pytest.approx(0.096)  # a sixth fits; a seventh might not
+    assert deferred.Budget(float("inf")).start() and not deferred.Budget(0.0).start()

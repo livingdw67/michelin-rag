@@ -4,7 +4,7 @@ from langchain_core.documents import Document
 
 from src.pipeline.answer import Citation
 from src.pipeline.guardrails import GuardrailError, check_question, quote_in_text, verify_citations
-from src.pipeline.retrieval import detect_companies, fuse, reciprocal_rank_fusion, tokenize
+from src.pipeline.retrieval import both_forms, detect_companies, fuse, reciprocal_rank_fusion, role_queries, tokenize
 
 
 def test_detect_single_company():
@@ -32,6 +32,29 @@ def test_rrf_rewards_items_ranked_high_in_both_lists():
 
 def test_rrf_includes_items_from_either_list():
     assert set(reciprocal_rank_fusion([["a"], ["z"]], k=60)) == {"a", "z"}
+
+
+def test_search_uses_both_forms_of_an_abbreviation():
+    assert both_forms("continental capex 2025") == "continental capex (capital expenditure) 2025"
+    assert both_forms("Who is the Chief Financial Officer?") == "Who is the Chief Financial Officer (CFO)?"
+    assert both_forms("chief financial officer (CFO)") == "chief financial officer (CFO)"  # nothing to add
+    assert both_forms("steps and capexes") == "steps and capexes"  # whole words only
+
+
+def test_titles_are_also_searched_by_responsibility():
+    assert role_queries("Who is Continental's chief financial officer?") == \
+        ["Continental member of the Executive Board responsible for finance"]
+    assert role_queries("conti CFO") == role_queries("Continental's CFO")
+    assert role_queries("What was Continental's capex?") == []
+
+
+@pytest.mark.parametrize("typed, meant", [("emloyees", "employees"), ("woen", "women"), ("coost", "cost"),
+                                          ("befroe", "before"), ("reyurn", "return"), ("zzzzz", "zzzzz")])
+def test_misspelled_words_are_matched_to_the_reports_vocabulary(typed, meant):
+    from src.pipeline.retrieval import correct_spelling
+    vocabulary = {"employees": 90, "women": 40, "when": 400, "cost": 80, "coast": 5, "before": 60, "return": 30, "of": 900,
+                  "womens": 1, "bridgestone": 500}
+    assert correct_spelling(f"{typed} of Bridgestone 2.5", vocabulary) == f"{meant} of bridgestone 2.5"
 
 
 def test_fusion_keeps_a_passage_only_one_search_finds():
@@ -228,6 +251,47 @@ def test_single_company_math_goes_through_the_calculator(monkeypatch, profile):
     assert result.sources  # the figures are cited even though the model gave no quote
 
 
+@pytest.mark.parametrize("company, question, expected", [
+    ("Goodyear", "What was revenue in 2025?", ["Goodyear: What was revenue in 2025?"]),
+    ("Goodyear", "What was Goodyear's revenue in 2025?", ["What was Goodyear's revenue in 2025?"]),
+    (None, "What was revenue?", ["Goodyear: What was revenue?", "Bridgestone: What was revenue?"]),
+])
+def test_sub_questions_always_name_their_company(company, question, expected):
+    from src.agent.graph import SubQuestion, name_company
+    assert name_company(SubQuestion(company=company, question=question), "Compare Goodyear and Bridgestone") == expected
+    assert name_company(SubQuestion(company=None, question="Who is largest?"), "Who leads?") == ["Who is largest?"]
+
+
+@pytest.mark.parametrize("answer, shown", [
+    ("wrong premise). Sales **declined**.", "Sales **declined**."), ("wrong premise: He is not the CFO.", "He is not the CFO."),
+    ("Status: not_found. **Nothing** is given.", "**Nothing** is given."), ("The premise is wrong: it rose.", "The premise is wrong: it rose."),
+    ("**Status:** answered\n\n| A | B |", "| A | B |"),
+])
+def test_field_labels_are_not_shown_to_the_reader(answer, shown):
+    from src.pipeline.answer import FIELD_LABEL
+    assert FIELD_LABEL.sub("", answer) == shown
+
+
+def test_a_corrected_premise_counts_as_an_answer(monkeypatch):
+    reply = {"citations": [{"chunk_id": "G-1", "quote": CONTEXT.split(" ... ")[0]}], "status": "not_found",
+             "answer": "Status: not_found. Goodyear did not sell it."}
+    assert _answer_with(monkeypatch, "openai", reply).status == "not_found"
+    result = _answer_with(monkeypatch, "openai", {**reply, "wrong_premise": "It sold another business."})
+    assert (result.status, result.answer) == ("answered", "Goodyear did not sell it.")
+    assert _answer_with(monkeypatch, "openai", {**reply, "citations": [], "wrong_premise": "x"}).status == "not_found"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Sales were €[computed value] per employee.", "Sales were €212,007 per employee."),
+    ("The result is {calculated result}.", "The result is 212,007."),
+    ('It was 18,280 [Goodyear-p40-text-9: "net sales value"].', 'It was 18,280 [Goodyear-p40-text-9: "net sales value"].'),
+    ("Net sales [see note] rose.<br>They fell in 2024.", "Net sales [see note] rose.<br>They fell in 2024."),
+])
+def test_a_blank_left_for_the_calculator_is_filled_in(text, expected):
+    from src.pipeline.answer import fill_placeholders
+    assert fill_placeholders(text, 212007.0) == expected
+
+
 def test_a_calculation_that_cannot_run_is_retried_once(monkeypatch):
     words = {"calculation": "$18,280 million / 100 stores", "result_unit": "$", "status": "answered", "answer": "Sales per store."}
     result = _answer_with(monkeypatch, "openai", words, {**MARGIN, "status": "answered", "answer": "Margin."})
@@ -260,6 +324,20 @@ def test_only_the_local_profile_gets_the_extra_status_rule(monkeypatch):
     for profile in ("openai", "local"):
         monkeypatch.setattr(answer.settings, "llm_profile", profile)
         assert (answer.system_prompt() == answer.SYSTEM_PROMPT) == (profile == "openai")
+
+
+@pytest.mark.parametrize("answers, expected", [
+    (["The auditor is **PricewaterhouseCoopers LLP**.", "It is PricewaterhouseCoopers GmbH Wirtschaftsprüfungsgesellschaft."],
+     ["PricewaterhouseCoopers"]),
+    (["PricewaterhouseCoopers LLP audits it.", "The auditor is Deloitte Touche Tohmatsu LLC."], []),
+    (["Its shares trade on the Tokyo Stock Exchange.", "Its shares trade on the Frankfurt Stock Exchange."], []),
+    (["The Chief Executive Officer is Mark Stewart.", "The Chief Executive Officer is Florent Menegaux."], []),
+    (["Continental AG had sales of €19,676 million.", "Unlike Continental AG, it grew."], []),  # the companies themselves
+    (["The auditor is PricewaterhouseCoopers LLP."], []),
+])
+def test_one_organization_is_recognized_across_legal_entities(answers, expected):
+    from src.agent.graph import same_organizations
+    assert same_organizations(answers) == expected
 
 
 def test_prompts_say_which_years_are_results():
