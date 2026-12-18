@@ -28,11 +28,13 @@ The set covers financial figures, leadership, workforce, and strategy for all fo
 
 | System | Held-out 300 | Answerable | Should decline or block |
 |---|---|---|---|
-| gpt-5.4-mini | **82.3%** | 77.2% | 98.6% |
+| gpt-5.4-mini, after round 3's fixes (16 passages per answer) | **93.0%** | 91.2% | 98.6% |
+| gpt-5.4-mini, round 1 | 82.3% | 77.2% | 98.6% |
 | qwen3:8b, local, after tuning on the 100 | **61.7%** | 57.5% | 75.0% |
 | qwen2.5:7b, local, untuned | 25.7% | 2.2% | nearly all refusals |
 
-* **The hosted model leads by 20.7 points** (95% interval +15.0 to +26.7). Its weak spots are comparisons (41.7%) and false premises (66.7%). The score is well below the golden set's 98%, but the two aren't like for like: this set is harder by design, and a cheaper judge graded it.
+* **Round 3's fixes added 9.3 points** (95% interval +5.3 to +13.3), from 83.7% to 93.0% with the same corrected answer key. They were made on the 100 development questions, and the 300 were run once afterwards: 34 questions went from wrong to right and 6 the other way. Comparisons rose from 41.7% to 80.6% and false premises from 69.4% to 86.1%. The run passed 16 passages to the model; the app's default is still 10.
+* **In round 1 the hosted model led qwen3 by 20.7 points** (95% interval +15.0 to +26.7). The 400-question score is below the golden set's 98%, but the two aren't like for like: this set is harder by design, and a cheaper judge graded it.
 * **Tuning flipped the local model's failure mode.** Untuned, it refused almost everything (gpt-5.4-mini won 171 of the 172 questions they split on, McNemar p < 0.0001). Tuned, it answers too readily: 20 of 36 unanswerable questions answered, 20 of 36 false premises accepted.
 * [Results and how to read the tests](eval/factorial/README.md#results).
 
@@ -131,7 +133,7 @@ python -m eval.factorial.run         # 400-question factorial evaluation, resuma
 python -m eval.factorial.stats       # its report: eval/factorial/results/results_openai.md
 ```
 
-**Local models.** Set `LLM_PROFILE=local` to run the whole app on Ollama (`qwen3:8b` with a 12k context and thinking off, and `nomic-embed-text`, with a separate index) through its OpenAI-compatible endpoint. It's the local model that did best on the [held-out questions](eval/factorial/README.md#results): 61.7%, against 82.3% for gpt-5.4-mini and 25.7% for qwen2.5:7b. Ollama's default 4k context would truncate the answer prompt, and 16k spills onto the CPU of an 8 GB GPU, so the profile uses a variant built from [config/ollama/qwen3-8b-12k.Modelfile](config/ollama/qwen3-8b-12k.Modelfile); with thinking on, a call takes over a minute. Set `CHAT_MODEL=qwen2.5-7b-16k REWRITE_MODEL=qwen2.5-7b-16k LLM_REASONING_EFFORT=` to get round 1's setup back. All model creation goes through [src/llm.py](src/llm.py). The evaluation judge stays on OpenAI, which is what makes the [OpenAI vs. local comparison](eval/factorial/README.md#openai-vs-a-local-model) fair:
+**Local models.** Set `LLM_PROFILE=local` to run the whole app on Ollama (`qwen3:8b` with a 12k context and thinking off, and `nomic-embed-text`, with a separate index) through its OpenAI-compatible endpoint. It's the local model that did best on the [held-out questions](eval/factorial/README.md#results): 61.7%, against 82.3% for gpt-5.4-mini at the time (93.0% after round 3) and 25.7% for qwen2.5:7b. Ollama's default 4k context would truncate the answer prompt, and 16k spills onto the CPU of an 8 GB GPU, so the profile uses a variant built from [config/ollama/qwen3-8b-12k.Modelfile](config/ollama/qwen3-8b-12k.Modelfile); with thinking on, a call takes over a minute. Set `CHAT_MODEL=qwen2.5-7b-16k REWRITE_MODEL=qwen2.5-7b-16k LLM_REASONING_EFFORT=` to get round 1's setup back. All model creation goes through [src/llm.py](src/llm.py). The evaluation judge stays on OpenAI, which is what makes the [OpenAI vs. local comparison](eval/factorial/README.md#openai-vs-a-local-model) fair:
 
 ```bash
 ollama pull qwen3:8b && ollama pull nomic-embed-text
