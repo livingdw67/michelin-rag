@@ -49,3 +49,12 @@ def test_a_local_reasoning_effort_is_passed_through(monkeypatch):
     assert llm.chat_model("qwen3-8b-12k", reasoning_effort="low").reasoning_effort is None  # OpenAI's value dropped
     monkeypatch.setattr(llm.settings, "llm_reasoning_effort", "none")
     assert llm.chat_model("qwen3-8b-12k", reasoning_effort="low").reasoning_effort == "none"
+
+
+def test_judge_can_point_at_another_model_family(monkeypatch):
+    monkeypatch.setattr(llm.settings, "judge_base_url", "http://localhost:11434/v1")
+    monkeypatch.setattr(llm.settings, "judge_model", "qwen3-8b-judge")
+    monkeypatch.setattr(llm.settings, "judge_reasoning_effort", "none")
+    m = llm.judge_model()
+    assert m.openai_api_base == "http://localhost:11434/v1" and m.model_name == "qwen3-8b-judge"
+    assert m.temperature == 0 and m.reasoning_effort == "none" and m.max_tokens == 2048

@@ -1,0 +1,8 @@
+# qwen3:8b as the eval's second judge (eval/factorial/regrade.py). Judge prompts are short (at most about 750 tokens
+# across the 400 questions), so a 4k context is ample and keeps the whole model on an 8 GB GPU, unlike the 12k answer
+# model. Run it with JUDGE_REASONING_EFFORT=none.
+#   ollama create qwen3-8b-judge -f config/ollama/qwen3-8b-judge.Modelfile
+FROM qwen3:8b
+PARAMETER num_ctx 4096
+PARAMETER num_predict 1024
+PARAMETER temperature 0
