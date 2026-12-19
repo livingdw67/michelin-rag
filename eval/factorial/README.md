@@ -77,6 +77,8 @@ Pages are read the way the index reads them (PyMuPDF text, plus the cached trans
 
 Every answerable attempt also gets a **model-free first pass** ([grading.py](grading.py)): is the right figure in the answer (allowing for rounding and "billion" vs "million"), or the right name, or both comparison figures? It's a second rater for the judge. The report gives Cohen's κ between the two and lists every disagreement for a human read.
 
+A **second LLM judge from another model family** can grade the saved answers again ([regrade.py](regrade.py)), with the same prompts and status rules and without rerunning the system. The main judge is gpt-5.4-mini, the same model as the OpenAI system; the second is qwen3:8b on Ollama. Results: [a second judge](#a-second-judge).
+
 ## Statistics
 
 [stats.py](stats.py) treats the **question**, not the attempt, as the unit: runs of the same question are correlated.
@@ -241,6 +243,22 @@ The 21 misses were counted, not read, so the 300 can still judge a later round: 
 
 Two caveats. The development diagnosis did use held-out counts by type, such as how many false-premise misses were marked `not_found`, to decide what to fix first, though no held-out question or answer was read. And the run used 16 passages per answer where the app's default is 10, so the app as shipped is the 10-passage system, which wasn't scored on the 300.
 
+<a id="a-second-judge"></a>**A second judge from another model family (2026-12-19).** The judge is gpt-5.4-mini, the same model as the system it grades, so it could favor that system's answers. [regrade.py](regrade.py) graded every held-out answer again with qwen3:8b on Ollama: free, and a different model family ([config/ollama/qwen3-8b-judge.Modelfile](../../config/ollama/qwen3-8b-judge.Modelfile); the longest judge prompt is about 750 tokens, so a 4k context keeps the model on an 8 GB GPU). Attempts that the status alone decides (declines, blocks, failures) need no judge, and all of them came out as before, which checks that the regrade follows the eval's rules.
+
+| Held-out 300, audited key | gpt-5.4-mini judge | qwen3:8b judge | Both judges must pass |
+|---|---:|---:|---:|
+| Round 1, gpt-5.4-mini | 83.7% | 87.0% | 83.0% |
+| Round 3, gpt-5.4-mini | **93.0%** | **94.0%** | **91.3%** |
+| Round 3's gain | +9.3 (95% +5.3 to +13.3) | +7.0 (95% +3.3 to +11.0) | +8.3 |
+| Round 2, qwen3:8b (local) | 61.7%* | 60.7% | |
+
+\*Graded with the original key; the regrade uses the audited key, which only adds accepted alternates.
+
+- **The result holds.** Under qwen3, round 3 scores 94.0% and gains 7.0 points (sign-flip p = 0.001, [report](results/comparison_heldout_r3_qwen3judge.md)); 91.3% of its answers pass both judges. The hosted model's lead over the local one is +26.3 points under qwen3 (95% +20.7 to +32.0, [report](results/comparison_heldout_r2_qwen3judge.md)), against +20.7 originally.
+- **No sign of self-preference.** qwen3 was more lenient than gpt-5.4-mini on gpt-5.4-mini's answers (+3.3 points in round 1, +1.0 in round 3) and slightly less lenient on qwen3's own (−1.0). So each judge was, if anything, harder on its own family. Small differences, not tested; a judge favoring its own model would have pushed them the other way.
+- **Agreement.** On the attempts that needed a judge, the two agree on 93.5% (round 1, 217 attempts), 94.3% (round 3, 227) and 91.1% (round 2, 236). Cohen's κ is 0.69, 0.49 and 0.82; κ falls when nearly everything passes even if agreement is high, so Gwet's AC1 is given too: 0.92, 0.94 and 0.83. Round 3's 13 held-out disagreements were counted, not read: 6 comparisons, 3 calculations, 2 false premises, 1 number and 1 text question.
+- **Which judge to trust.** On development questions, where answers can be read, qwen3 regraded round 1's 100 answers and round 3's 89 (the 16-passage pass). The judges split on 12 of the 146 attempts that needed a judge ([each one, with a verdict](results/judge_disagreements_dev.md)): gpt-5.4-mini was right on 8, qwen3 on 1, and 3 are judgment calls. qwen3 erred both ways. It passed comparisons with a wrong or missing figure (Bridgestone's margin given as 5.8% against 6.4% in the key) and failed right answers by treating the key's "also correct" alternate as a requirement. Graded twice, it changed 1 of 72 verdicts. qwen3:8b is the noisier instrument, so it checks the main judge rather than replacing it, and the headline stays at the gpt-5.4-mini judge's 93.0%.
+
 **The key audit.** Some answers marked wrong matched the report: Continental prints 2025 capital expenditure of €1,316 million for continuing operations and €1,752 million including discontinued ones, and the question doesn't say which. All 400 questions were checked against the reports under one rule, without looking at any answers to the held-out ones: an alternate counts only if the report prints it under the same metric name, for the same company and period, and the question leaves the basis open. That added alternates to 17 questions. Calculated answers also get a rounding range, the same tolerance the model-free check already used. No question changed, and the audit flipped 2 of round 1's development grades and 4 of its held-out grades (all four to right). Rounds 1 and 2 above are scored with the original key; round 3's held-out comparison uses the audited key for both rounds.
 
 **How the round 2 run was done.** The laptop had no charger, so the 300 were answered over three battery charges by [wip/run_heldout_on_battery.py](wip/run_heldout_on_battery.py). It runs the questions in a seeded order stratified by type and company ([order](results/local_r2_heldout_order.json)), so the finished set kept the mix of the full 300 at every stop. Each question was answered once; six attempts lost their connection to the local model server and were retried, which the grader handles as outages, not answers.
@@ -264,6 +282,12 @@ LLM_PROFILE=local python -m eval.factorial.run --workers 2 --out attempts_local_
 python -m eval.factorial.stats --attempts attempts_local_new.jsonl
 
 python -m eval.factorial.compare --b attempts_local_new.jsonl --out comparison_new   # -> results/comparison_new.md
+
+# Grade saved answers again with a judge from another model family (local, free)
+ollama create qwen3-8b-judge -f config/ollama/qwen3-8b-judge.Modelfile
+JUDGE_BASE_URL=http://localhost:11434/v1 JUDGE_MODEL=qwen3-8b-judge JUDGE_REASONING_EFFORT=none \
+  python -m eval.factorial.regrade grade attempts_openai_r3_heldout.jsonl --out attempts_openai_r3_heldout_qwen3judge.jsonl
+python -m eval.factorial.regrade agree attempts_openai_r3_heldout_qwen3judge.jsonl   # --show lists development disagreements
 ```
 
 On Windows PowerShell, set the profile with `$env:LLM_PROFILE = "local"` before the command (and `Remove-Item Env:LLM_PROFILE` to switch back).
@@ -285,8 +309,9 @@ The runner appends each graded attempt as it finishes, so an interrupted run pic
 | [run.py](run.py) | Resumable runner |
 | [stats.py](stats.py) | Analysis and report for one system |
 | [compare.py](compare.py) | Paired comparison of two systems |
+| [regrade.py](regrade.py) | Grades saved answers again with another judge; agreement between the judges |
 
-Unit tests in [tests/test_factorial_eval.py](../../tests/test_factorial_eval.py) rebuild the set against the PDFs, check the design, the grading rules and the statistics (including that the model and permutation test find a planted wording effect and stay quiet without one, and the comparison's McNemar, Newcombe and interaction tests). [tests/test_llm_profile.py](../../tests/test_llm_profile.py) covers the provider switch. None need an API key.
+Unit tests in [tests/test_factorial_eval.py](../../tests/test_factorial_eval.py) rebuild the set against the PDFs, check the design, the grading rules and the statistics (including that the model and permutation test find a planted wording effect and stay quiet without one, and the comparison's McNemar, Newcombe and interaction tests). [tests/test_llm_profile.py](../../tests/test_llm_profile.py) covers the provider switch, and [tests/test_regrade.py](../../tests/test_regrade.py) checks that a regrade follows the eval's status rules. None need an API key.
 
 ## Limitations
 
@@ -294,4 +319,4 @@ Unit tests in [tests/test_factorial_eval.py](../../tests/test_factorial_eval.py)
 - **The casual and terse rewrites were written by one author.** They follow written rules (keep the company, period, metric and any false premise; change only register and length), but another writer would phrase them differently.
 - **Typos never touch company names.** A misspelled company name would hit the deterministic router, which is a real risk but a different question; it deserves its own small test.
 - **Single-turn only.** Follow-up questions are left to the golden set and the unit tests.
-- **The judge is an LLM.** The first-pass agreement check and the listed disagreements are there to keep it honest.
+- **The judges are LLMs, and no human labeled a sample.** The main judge is the same model as the OpenAI system. A second judge from another family and the model-free check are there to catch bias, but the second judge is a small local model, noisier than the first.

@@ -1,7 +1,8 @@
 """One place that creates every chat and embedding model, so a setting can switch providers.
 
 With LLM_PROFILE=local (see config/settings.py) the app's models are served by a local
-OpenAI-compatible server such as Ollama. The evaluation judge always uses OpenAI.
+OpenAI-compatible server such as Ollama. The evaluation judge is set separately (JUDGE_BASE_URL), so it
+stays the same whichever profile answers.
 """
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
@@ -29,8 +30,15 @@ def chat_model(model=None, **kwargs):
 
 
 def judge_model():
-    """The evaluation grader: always OpenAI, whatever the app is running on."""
-    return ChatOpenAI(model=settings.judge_model, api_key=settings.openai_api_key)
+    """The evaluation grader: OpenAI unless JUDGE_BASE_URL names another OpenAI-compatible server, whatever the
+    app is running on."""
+    if not settings.judge_base_url:
+        return ChatOpenAI(model=settings.judge_model, api_key=settings.openai_api_key)
+    kwargs = {"temperature": 0, "max_tokens": _LOCAL_MAX_TOKENS}
+    if settings.judge_reasoning_effort:
+        kwargs["reasoning_effort"] = settings.judge_reasoning_effort
+    return ChatOpenAI(model=settings.judge_model, base_url=settings.judge_base_url,
+                      api_key=settings.judge_api_key or "local", **kwargs)
 
 
 def embeddings():
@@ -45,4 +53,5 @@ def embeddings():
 def describe():
     """The models in use, for result files and reports."""
     return {"profile": settings.llm_profile, "chat_model": settings.chat_model, "rewrite_model": settings.rewrite_model,
-            "embedding_model": settings.embedding_model, "judge_model": settings.judge_model}
+            "embedding_model": settings.embedding_model, "judge_model": settings.judge_model,
+            "judge_base_url": settings.judge_base_url or "openai"}

@@ -11,7 +11,7 @@ Usage:
     LLM_PROFILE=local python -m eval.factorial.run   # the same questions against local models (Ollama)
 
 Attempts go to results/attempts_<profile>.jsonl (attempts_openai.jsonl, attempts_local.jsonl), and
-each row records the models that produced it. The judge is OpenAI in both profiles.
+each row records the models that produced it. The judge doesn't follow the profile: it is OpenAI unless JUDGE_BASE_URL is set.
 
 Cost: the 41-question golden set uses about 200k tokens per run including grading, so expect
 roughly 2M tokens per run of this set. Check with --limit first.

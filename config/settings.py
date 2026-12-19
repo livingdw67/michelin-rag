@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
 
     # Model provider. "openai" (default) or "local": a local OpenAI-compatible server such as Ollama
-    # answers, expands queries, classifies input and embeds. The eval judge always stays on OpenAI so
+    # answers, expands queries, classifies input and embeds. The eval judge doesn't follow the profile, so
     # both systems are graded identically. Any value below can still be overridden in .env.
     llm_profile: str = "openai"
     llm_base_url: str = ""  # OpenAI-compatible endpoint for the app's models, e.g. http://localhost:11434/v1
@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     embedding_base_url: str = ""  # endpoint for embeddings; empty means OpenAI
     # Sent to the local server when set. "none" turns off qwen3's thinking, which takes over a minute per call.
     llm_reasoning_effort: str = ""
+    # The eval judge's endpoint; empty means OpenAI. A judge from another model family than the system under test
+    # avoids self-preference: JUDGE_BASE_URL=http://localhost:11434/v1 JUDGE_MODEL=qwen3-8b-judge grades with qwen3.
+    judge_base_url: str = ""
+    judge_api_key: str = ""  # local servers usually ignore it
+    judge_reasoning_effort: str = ""  # sent to a non-OpenAI judge when set; "none" turns off qwen3's thinking
 
     # Paths
     data_dir: Path = BASE_DIR / "data"
